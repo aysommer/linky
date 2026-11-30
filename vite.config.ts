@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false,
       includeManifestIcons: false,
       manifest: {
         id: './',
@@ -31,6 +32,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        clientsClaim: true,
         globPatterns: ['**/*.{html,js,css,png,svg,woff2}'],
         navigateFallback: 'index.html',
       },

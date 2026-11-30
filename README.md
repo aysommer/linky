@@ -66,6 +66,16 @@ To verify offline behavior locally, open the preview, wait for the service
 worker to activate in browser developer tools, switch the browser offline,
 then reload. Add or edit a relationship and reload again to verify persistence.
 
+## Update the installed app
+
+Open **Settings → App updates → Check for updates** while online. If a
+new version is ready, choose **Update Linky** in Settings or in the header.
+Linky reloads once the new version is active. Saved relationships and
+preferences remain in the current browser profile.
+
+If you installed Linky before the update controls were available, close all
+Linky tabs and app windows, then reopen it online to receive the new controls.
+
 ## Back up and restore your graph
 
 Choose **Settings**, then **Export JSON**, to download `linky-backup.json`. The file contains the

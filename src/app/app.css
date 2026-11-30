@@ -81,6 +81,12 @@ select {
   background: var(--app-surface);
 }
 
+.app-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .app-name {
   margin: 0;
   font-size: 1.25rem;

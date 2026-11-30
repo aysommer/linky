@@ -8,6 +8,7 @@ import { Button } from '../controls/button';
 import { useRelationshipStore } from '../data/relationship-store';
 import { RelationshipActionContext, RelationshipCard } from '../features/graph/RelationshipCard';
 import { createFamilyGraph, createRelationshipGraph } from '../features/graph/relationship-graph';
+import { usePwaUpdate } from '../features/pwa/usePwaUpdate';
 import { DeleteRelationshipDialog, RelationshipDialog } from '../features/relationships/RelationshipDialog';
 import { RELATIONSHIP_LABELS } from '../features/relationships/options';
 import { layerForCategory } from '../features/relationships/relationships';
@@ -41,6 +42,7 @@ export function App() {
   const updatePerson = useRelationshipStore((state) => state.updatePerson);
   const removePerson = useRelationshipStore((state) => state.removePerson);
   const [layer, setLayer] = useState<RelationshipLayer>('family');
+  const pwaUpdate = usePwaUpdate();
   const [language, setLanguage] = useState(readLanguage);
   const t = createTranslator(language);
   const graphLabels = useMemo(() => {
@@ -119,7 +121,20 @@ export function App() {
       <div className="app-shell">
         <header className="app-header">
           <h1 className="app-name">Linky</h1>
-          <Settings theme={theme} onThemeChange={changeTheme} language={language} onLanguageChange={changeLanguage} />
+          <div className="app-header-actions">
+            {(pwaUpdate.status === 'available' || pwaUpdate.status === 'applying') && (
+              <Button variant="primary" disabled={pwaUpdate.status === 'applying'} onClick={() => void pwaUpdate.apply()}>
+                {t(pwaUpdate.status === 'applying' ? 'pwaApplying' : 'pwaApplyUpdate')}
+              </Button>
+            )}
+            <Settings
+              theme={theme}
+              language={language}
+              pwaUpdate={pwaUpdate}
+              onThemeChange={changeTheme}
+              onLanguageChange={changeLanguage}
+            />
+          </div>
         </header>
         <main className="app-main">
           <div className="app-toolbar">

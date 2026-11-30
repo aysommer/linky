@@ -4,18 +4,21 @@ import '../../controls/form';
 import { useTranslation } from '../../i18n/context';
 import type { Language } from '../../i18n/language';
 import type { ThemePreference } from '../../types/theme';
+import { PwaUpdateSettings } from '../pwa/PwaUpdateSettings';
+import type { PwaUpdate } from '../pwa/usePwaUpdate';
 import { BackupActions } from './BackupActions';
 
 import './settings.css';
 
 type SettingsProps = {
   theme: ThemePreference;
+  pwaUpdate: PwaUpdate;
   language: Language;
   onLanguageChange: (language: Language) => void;
   onThemeChange: (theme: ThemePreference) => void;
 };
 
-export function Settings({ theme, language, onThemeChange, onLanguageChange }: SettingsProps) {
+export function Settings({ theme, language, pwaUpdate, onThemeChange, onLanguageChange }: SettingsProps) {
   const t = useTranslation();
   return (
     <Dialog.Root>
@@ -72,6 +75,7 @@ export function Settings({ theme, language, onThemeChange, onLanguageChange }: S
                   </select>
                 </div>
               </section>
+              <PwaUpdateSettings {...pwaUpdate} />
               <BackupActions />
             </div>
             <footer className="dialog-footer">
