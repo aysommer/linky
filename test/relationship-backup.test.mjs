@@ -21,7 +21,7 @@ test('round-trips an entire graph and an empty graph', () => {
 test('rejects malformed or unsupported backups with actionable errors', () => {
   assert.throws(() => parseBackup('{'), /valid JSON/);
   assert.throws(() => parseBackup('{}'), /missing its version/);
-  assert.throws(() => parseBackup('{"version":2,"people":[]}'), /unsupported/);
+  assert.throws(() => parseBackup('{"version":99,"people":[]}'), /unsupported/);
   assert.throws(() => parseBackup('{"version":1,"people":{}}'), /people array/);
 });
 
@@ -32,4 +32,20 @@ test('rejects duplicate IDs, invalid required fields, and invalid kinship labels
   assert.throws(() => parseBackup(serializeBackup([{ ...people[0], category: 'other' }])), /must be a relative/);
   assert.throws(() => parseBackup(serializeBackup([{ ...people[0], kinshipLabel: 1 }])), /invalid kinship/);
   assert.throws(() => parseBackup(serializeBackup([{ ...people[1], kinshipLabel: 'Cousin' }])), /Only relatives/);
+});
+
+test('preserves new fields and keeps earlier free-form kinship labels', () => {
+  const current = [
+    { ...people[0], kinshipType: 'Grandmother' },
+    { ...people[1], meetingYear: 2005 },
+    { ...people[2], meetingYear: 2020 },
+  ];
+
+  assert.deepEqual(parseBackup(serializeBackup(current)), current);
+  assert.deepEqual(parseBackup(JSON.stringify({ version: 1, people })), people);
+  assert.throws(() => parseBackup(serializeBackup([{ ...people[1], meetingYear: 900 }])), /invalid meeting year/);
+  assert.throws(() => parseBackup(serializeBackup([
+    { ...people[0], kinshipType: 'Father' },
+    { ...people[0], id: 'four', kinshipType: 'Father' },
+  ])), /more than one father/);
 });

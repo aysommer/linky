@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { occupiedParent } from './relationships.ts';
 import type { Person, RelationshipDetails } from './relationships';
 
 type RelationshipState = {
@@ -16,13 +17,14 @@ export const useRelationshipStore = create<RelationshipState>()(
     (set) => ({
       people: [],
       replacePeople: (people) => set({ people }),
-      addPerson: (details) => {
-        const person = { ...details, id: crypto.randomUUID() };
-        set((state) => ({ people: [...state.people, person] }));
-      },
-      updatePerson: (id, details) => set((state) => ({
-        people: state.people.map((person) => person.id === id ? { ...details, id } : person),
-      })),
+      addPerson: (details) => set((state) => {
+        if (occupiedParent(state.people, details.kinshipType)) return state;
+        return { people: [...state.people, { ...details, id: crypto.randomUUID() }] };
+      }),
+      updatePerson: (id, details) => set((state) => {
+        if (occupiedParent(state.people, details.kinshipType, id)) return state;
+        return { people: state.people.map((person) => person.id === id ? { ...details, id } : person) };
+      }),
       removePerson: (id) => set((state) => ({
         people: state.people.filter((person) => person.id !== id),
       })),

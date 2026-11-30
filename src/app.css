@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --app-page: #f5f5f7;
   --app-surface: #fff;
   --app-ink: #17171b;
@@ -14,6 +14,7 @@
 }
 
 :root.dark {
+  color-scheme: dark;
   --app-page: #101013;
   --app-surface: #19191d;
   --app-ink: #f4f4f6;
@@ -45,11 +46,6 @@ body {
   background: var(--app-surface);
 }
 
-.brand-icon {
-  flex: none;
-  border-radius: 0.45rem;
-}
-
 .app-main {
   display: flex;
   flex: 1;
@@ -75,9 +71,12 @@ body {
   background: var(--app-surface);
 }
 
-.graph-canvas .react-flow {
+.graph-viewport {
   position: absolute;
   inset: 0;
+}
+
+.graph-viewport .react-flow {
   --xy-background-color: var(--app-surface);
   --xy-background-pattern-color: var(--graph-dots);
   --xy-edge-stroke: var(--graph-edge);

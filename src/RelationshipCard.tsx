@@ -17,7 +17,10 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
         <button className="relationship-card nopan" data-category={person.category} type="button">
           <span className="relationship-name">{person.displayName}</span>
           <span className="relationship-category">{RELATIONSHIP_LABELS[person.category]}</span>
-          {person.kinshipLabel && <span className="relationship-kinship">{person.kinshipLabel}</span>}
+          {(person.kinshipType || person.kinshipLabel) && (
+            <span className="relationship-kinship">{person.kinshipType ?? person.kinshipLabel}</span>
+          )}
+          {person.meetingYear && <span className="relationship-kinship">Met in {person.meetingYear}</span>}
         </button>
       ) : (
         <div className="relationship-card relationship-card-me">Me</div>

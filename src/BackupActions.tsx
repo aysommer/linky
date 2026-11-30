@@ -45,18 +45,6 @@ export function BackupActions() {
     }
   }
 
-  function exportBackup() {
-    const content = serializeBackup(useRelationshipStore.getState().people);
-    const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'linky-backup.json';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   function importBackup() {
     if (!people) return;
     useRelationshipStore.getState().replacePeople(people);
@@ -69,7 +57,6 @@ export function BackupActions() {
       <Button ref={importButton} variant="ghost" size="sm" onClick={() => changeOpen(true)}>
         Import JSON
       </Button>
-      <Button variant="outline" size="sm" onClick={exportBackup}>Export JSON</Button>
       <span className="visually-hidden" role="status">{status}</span>
       <Dialog.Root
         open={open}
@@ -121,4 +108,16 @@ export function BackupActions() {
       </Dialog.Root>
     </Flex>
   );
+}
+
+export function exportBackup() {
+  const content = serializeBackup(useRelationshipStore.getState().people);
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'linky-backup.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

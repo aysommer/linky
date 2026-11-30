@@ -2,7 +2,8 @@
 
 Linky is a local-first relationship map. Add relatives, friends, and acquaintances
 to a graph centered on **Me**. Linky runs in the browser, stores your data in the
-current browser profile, and follows the operating system's light or dark theme.
+current browser profile, and follows the operating system's appearance by default. Choose System, Light,
+or Dark under **Settings**.
 
 ## Run locally
 
@@ -28,9 +29,11 @@ origin for deployment. Preview on localhost supports PWA testing.
 
 ## Use the graph
 
-1. Choose **Add Relative**, **Add Friend**, or **Add Acquaintance**.
-2. Enter a display name. For a relative, you can also enter a kinship label
-   such as `Mother` or `Cousin`.
+1. Select the **Relatives** or **Friends & acquaintances** layer, then choose
+   the corresponding add action. Each layer has its own graph centered on **Me**.
+2. Enter a display name and choose a relationship type for relatives. The Father
+   and Mother types can each be assigned once. Friends and acquaintances can
+   have an optional four-digit meeting year.
 3. Select a person on the graph to edit their name or category. Choose **Delete**
    and confirm to remove both their card and its connection.
 4. Drag the canvas to pan. Use the graph controls to zoom or fit the graph.
@@ -55,7 +58,7 @@ then reload. Add or edit a relationship and reload again to verify persistence.
 
 ## Back up and restore your graph
 
-Choose **Export JSON** to download `linky-backup.json`. The file contains the
+Choose **Settings**, then **Export JSON**, to download `linky-backup.json`. The file contains the
 names and relationship details shown in the graph.
 
 To restore it, choose **Import JSON**, select the file, review the number of
@@ -63,20 +66,22 @@ relationships, and choose **Replace graph**. Import replaces the entire graph,
 including when importing an empty backup. An invalid file leaves your graph
 intact.
 
-Version 1 backups have a `version` field and a `people` array. Each entry has a
+Version 2 backups have a `version` field and a `people` array. Each entry has a
 unique non-empty `id`, a `displayName`, and a `category` of `relative`,
-`friend`, or `acquaintance`. Relatives can also have a `kinshipLabel`. Linky
-rebuilds the **Me** node and its edges from those entries.
+`friend`, or `acquaintance`. Relatives can have a `kinshipType`, and friends
+and acquaintances can have a numeric `meetingYear`. Version 1 backups are
+still accepted. Older free-form `kinshipLabel` values remain visible until
+you choose a type. Linky rebuilds the **Me** node and edges for each layer.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "people": [
     {
       "id": "person-1",
       "displayName": "Alex",
       "category": "relative",
-      "kinshipLabel": "Cousin"
+      "kinshipType": "Cousin"
     }
   ]
 }
