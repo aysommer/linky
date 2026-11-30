@@ -35,7 +35,7 @@ public sealed partial class MainWindow : Window
 
     private void RenderGraph()
     {
-        if (GraphCanvas is null || GraphFrame is null || GraphSecondaryText is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
+        if (GraphCanvas is null || WindowRoot is null || GraphFrame is null || GraphSecondaryText is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
             return;
 
         var graph = RelationshipGraphLayout.Create(people,
@@ -79,14 +79,21 @@ public sealed partial class MainWindow : Window
         var points = new PointCollection();
         if (edge.Style == GraphEdgeStyle.Straight)
         {
-            points.Add(source);
-            points.Add(target);
+            points.Add(CardEdge(source, target, SizeOf(edge.Source)));
+            points.Add(CardEdge(target, source, SizeOf(edge.Target)));
         }
         else
         {
             source.Y += SizeOf(edge.Source).Height / 2;
             target.Y -= SizeOf(edge.Target).Height / 2;
             var midpoint = (source.Y + target.Y) / 2;
+            if (edge.Style == GraphEdgeStyle.UnassignedBranch)
+            {
+                var towardMe = edge.Source.Person is null ? 1 : -1;
+                var meEdge = towardMe > 0 ? source.Y : target.Y;
+                const double nearestGenerationGap = 48;
+                midpoint = meEdge + towardMe * nearestGenerationGap;
+            }
             points.Add(source);
             points.Add(new Point(source.X, midpoint));
             points.Add(new Point(target.X, midpoint));
@@ -105,6 +112,14 @@ public sealed partial class MainWindow : Window
         GraphCanvas.Children.Add(line);
     }
 
+    private static Point CardEdge(Point center, Point other, Size card)
+    {
+        var dx = other.X - center.X;
+        var dy = other.Y - center.Y;
+        var scale = Math.Max(Math.Abs(dx) / (card.Width / 2), Math.Abs(dy) / (card.Height / 2));
+        return scale == 0 ? center : new Point(center.X + dx / scale, center.Y + dy / scale);
+    }
+
     private void AddCard(GraphNode node, Point origin)
     {
         var size = SizeOf(node);
@@ -115,7 +130,7 @@ public sealed partial class MainWindow : Window
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
             BorderBrush = GraphFrame.BorderBrush,
-            Background = GraphFrame.Background,
+            Background = WindowRoot.Background,
             Padding = new Thickness(12, 6, 12, 6),
         };
         var labels = new StackPanel
