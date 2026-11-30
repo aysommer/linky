@@ -25,6 +25,8 @@
 }
 
 button.relationship-card {
+  /* React Flow disables pointer events on non-draggable, non-selectable nodes. */
+  pointer-events: auto;
   cursor: pointer;
 }
 
