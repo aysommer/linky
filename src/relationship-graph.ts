@@ -6,15 +6,18 @@ const ME_NODE_ID = 'me';
 const MIN_LAYOUT_RADIUS = 180;
 const NODE_SPACING = 220;
 
-type PersonNode = Node<{ label: string }, 'input' | 'output'>;
+export type RelationshipNode = Node<
+  { person: Person | null },
+  'relationship'
+>;
 
 export function createRelationshipGraph(people: readonly Person[]) {
-  const nodes: PersonNode[] = [
+  const nodes: RelationshipNode[] = [
     {
       id: ME_NODE_ID,
-      type: 'input',
+      type: 'relationship',
       position: { x: 0, y: 0 },
-      data: { label: 'Me' },
+      data: { person: null },
     },
   ];
   const edges: Edge[] = [];
@@ -29,12 +32,12 @@ export function createRelationshipGraph(people: readonly Person[]) {
 
     nodes.push({
       id: nodeId,
-      type: 'output',
+      type: 'relationship',
       position: { x: radius * Math.cos(angle), y: radius * Math.sin(angle) },
-      data: { label: person.displayName },
+      data: { person },
     });
 
-    edges.push({ id: nodeId, source: ME_NODE_ID, target: nodeId });
+    edges.push({ id: nodeId, source: ME_NODE_ID, target: nodeId, type: 'straight' });
   });
 
   return { nodes, edges };
