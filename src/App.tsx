@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 
@@ -93,6 +93,23 @@ export function App() {
       </Flex>
       <Box as="main" className="app-main">
         <Flex align="center" justify="space-between" wrap="wrap" gap="3">
+          <ButtonGroup attached size="sm" variant="outline" role="group" aria-label="Add a relationship">
+            {categories.map((category, index) => (
+              <Button
+                key={category}
+                ref={index === 0 ? firstAction : undefined}
+                rounded="full"
+                px="3"
+                onClick={(event) => {
+                  editorTrigger.current = event.currentTarget;
+                  setEditor({ category });
+                }}
+              >
+                <span className="category-dot" data-category={category} aria-hidden="true" />
+                Add {RELATIONSHIP_LABELS[category]}
+              </Button>
+            ))}
+          </ButtonGroup>
           <SegmentGroup.Root
             aria-label="Relationship layer"
             className="layer-switch"
@@ -110,23 +127,6 @@ export function App() {
               </SegmentGroup.Item>
             ))}
           </SegmentGroup.Root>
-          <Flex gap="2" wrap="wrap" role="group" aria-label="Add a relationship">
-            {categories.map((category, index) => (
-              <Button
-                key={category}
-                ref={index === 0 ? firstAction : undefined}
-                size="sm"
-                variant="outline"
-                onClick={(event) => {
-                  editorTrigger.current = event.currentTarget;
-                  setEditor({ category });
-                }}
-              >
-                <span className="category-dot" data-category={category} aria-hidden="true" />
-                Add {RELATIONSHIP_LABELS[category]}
-              </Button>
-            ))}
-          </Flex>
         </Flex>
         <Box as="section" className="graph-canvas" aria-label="Relationship graph">
           <Box className="graph-viewport">
