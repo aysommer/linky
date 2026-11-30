@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseBackup, serializeBackup } from '../src/relationship-backup.ts';
-import { createRelationshipGraph } from '../src/relationship-graph.ts';
+import { parseBackup, serializeBackup } from '../src/data/relationship-backup.ts';
+import { createRelationshipGraph } from '../src/features/graph/relationship-graph.ts';
 
 const people = [
   { id: 'one', displayName: 'Alex', category: 'relative', kinshipLabel: 'Cousin' },

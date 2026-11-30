@@ -4,7 +4,7 @@ import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 
 import '@xyflow/react/dist/style.css';
 
-import { App } from './App';
+import { App } from './app/App';
 
 const root = document.getElementById('root');
 

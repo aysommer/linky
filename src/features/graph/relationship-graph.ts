@@ -1,16 +1,12 @@
-import type { Edge, Node } from '@xyflow/react';
+import type { Edge } from '@xyflow/react';
 
-import { canLinkFamilyBranch, familyGeneration } from './relationships.ts';
-import type { Person } from './relationships';
+import { canLinkFamilyBranch, familyGeneration } from '../relationships/relationships.ts';
+import type { RelationshipNode } from '../../types/graph';
+import type { Person } from '../../types/relationships';
 
 const ME_NODE_ID = 'me';
 const MIN_LAYOUT_RADIUS = 180;
 const NODE_SPACING = 220;
-
-export type RelationshipNode = Node<
-  { person: Person | null },
-  'relationship'
->;
 
 export function createRelationshipGraph(people: readonly Person[]) {
   const nodes: RelationshipNode[] = [

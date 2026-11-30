@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, ButtonGroup, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
+import { Box, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 
-import { Settings } from './Settings';
-import { applySystemTheme, readThemePreference, saveThemePreference } from './system-theme';
-import type { ThemePreference } from './system-theme';
-import { RelationshipActionContext, RelationshipCard } from './RelationshipCard';
-import { DeleteRelationshipDialog, RelationshipDialog } from './RelationshipDialog';
-import type { Editor, RelationshipAction } from './RelationshipDialog';
-import { createFamilyGraph, createRelationshipGraph } from './relationship-graph';
-import type { RelationshipNode } from './relationship-graph';
-import { useRelationshipStore } from './relationship-store';
-import { layerForCategory, RELATIONSHIP_LABELS } from './relationships';
-import type { Person, RelationshipCategory, RelationshipDetails, RelationshipLayer } from './relationships';
+import { Button, ButtonGroup } from '../controls/button';
+import { useRelationshipStore } from '../data/relationship-store';
+import { RelationshipActionContext, RelationshipCard } from '../features/graph/RelationshipCard';
+import { createFamilyGraph, createRelationshipGraph } from '../features/graph/relationship-graph';
+import { DeleteRelationshipDialog, RelationshipDialog } from '../features/relationships/RelationshipDialog';
+import { RELATIONSHIP_LABELS } from '../features/relationships/options';
+import { layerForCategory } from '../features/relationships/relationships';
+import { Settings } from '../features/settings/Settings';
+import { applySystemTheme, readThemePreference, saveThemePreference } from '../theme/system-theme';
+import type { Editor, RelationshipAction } from '../types/editor';
+import type { RelationshipNode } from '../types/graph';
+import type { ThemePreference } from '../types/theme';
+import type { Person, RelationshipCategory, RelationshipDetails, RelationshipLayer } from '../types/relationships';
 
 import './app.css';
-import './relationship-graph.css';
+import '../features/graph/relationship-graph.css';
 
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 const NODE_TYPES = { relationship: RelationshipCard };

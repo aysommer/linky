@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { Button, Flex, Heading, Text } from '@chakra-ui/react';
+import { Flex, Heading, Text } from '@chakra-ui/react';
 
-import { parseBackup, serializeBackup } from './relationship-backup';
-import { useRelationshipStore } from './relationship-store';
-import type { Person } from './relationships';
+import { Button } from '../../controls/button';
+import { parseBackup, serializeBackup } from '../../data/relationship-backup';
+import { useRelationshipStore } from '../../data/relationship-store';
+import type { Person } from '../../types/relationships';
 
 type ImportState =
   | { kind: 'reading' }

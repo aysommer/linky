@@ -1,5 +1,5 @@
-import { canLinkFamilyBranch, isKinshipType, isMeetingYear } from './relationships.ts';
-import type { Person } from './relationships';
+import { canLinkFamilyBranch, isKinshipType, isMeetingYear } from '../features/relationships/relationships.ts';
+import type { Person } from '../types/relationships';
 
 const BACKUP_VERSION = 3;
 

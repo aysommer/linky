@@ -3,10 +3,10 @@ import { Menu, Portal } from '@chakra-ui/react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 
-import type { RelationshipAction } from './RelationshipDialog';
-import type { RelationshipNode } from './relationship-graph';
-import { RELATIONSHIP_LABELS } from './relationships';
-import type { Person } from './relationships';
+import type { RelationshipAction } from '../../types/editor';
+import type { RelationshipNode } from '../../types/graph';
+import type { Person } from '../../types/relationships';
+import { RELATIONSHIP_LABELS } from '../relationships/options';
 
 type OpenRelationship = (person: Person, action: RelationshipAction, trigger: HTMLButtonElement) => void;
 

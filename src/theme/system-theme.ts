@@ -1,5 +1,5 @@
-export type ThemePreference = 'system' | 'light' | 'dark';
-type ResolvedTheme = Exclude<ThemePreference, 'system'>;
+import type { ResolvedTheme, ThemePreference } from '../types/theme';
+
 const THEME_KEY = 'linky-theme';
 
 export function readThemePreference(): ThemePreference {

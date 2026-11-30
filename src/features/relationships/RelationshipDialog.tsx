@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Button, Dialog, Field, Input, NativeSelect, Portal, Stack } from '@chakra-ui/react';
+import { Portal, Stack } from '@chakra-ui/react';
 
-import { canLinkFamilyBranch, familyGeneration, isKinshipType, isMeetingYear, KINSHIP_TYPES, occupiedParent, RELATIONSHIP_LABELS } from './relationships';
-import type { Person, RelationshipCategory, RelationshipDetails } from './relationships';
-
-export type Editor = { category: RelationshipCategory } | { person: Person; action: RelationshipAction };
-
-export type RelationshipAction = 'edit' | 'delete';
+import { Button } from '../../controls/button';
+import { Dialog } from '../../controls/dialog';
+import { Field, Input, NativeSelect } from '../../controls/form';
+import type { Editor } from '../../types/editor';
+import type { Person, RelationshipCategory, RelationshipDetails } from '../../types/relationships';
+import { KINSHIP_TYPES, RELATIONSHIP_LABELS } from './options';
+import { canLinkFamilyBranch, familyGeneration, isKinshipType, isMeetingYear, occupiedParent } from './relationships';
 
 type RelationshipDialogProps = {
   editor: Editor;

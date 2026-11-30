@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseBackup, serializeBackup } from '../src/relationship-backup.ts';
-import { applySystemTheme } from '../src/system-theme.ts';
-import { layerForCategory } from '../src/relationships.ts';
+import { parseBackup, serializeBackup } from '../src/data/relationship-backup.ts';
+import { applySystemTheme } from '../src/theme/system-theme.ts';
+import { layerForCategory } from '../src/features/relationships/relationships.ts';
 
 test('persists a confirmed replacement and keeps it after a rejected import', async () => {
   const values = new Map();
@@ -14,7 +14,7 @@ test('persists a confirmed replacement and keeps it after a rejected import', as
       removeItem: (key) => values.delete(key),
     },
   };
-  const { useRelationshipStore } = await import('../src/relationship-store.ts?profile=1');
+  const { useRelationshipStore } = await import('../src/data/relationship-store.ts?profile=1');
   const getState = useRelationshipStore.getState;
   getState().addPerson({ displayName: 'Existing', category: 'friend' });
 
@@ -27,7 +27,7 @@ test('persists a confirmed replacement and keeps it after a rejected import', as
   assert.throws(() => getState().replacePeople(parseBackup('{"version":99}')));
   assert.deepEqual(getState().people, replacement);
 
-  const reopened = await import('../src/relationship-store.ts?profile=2');
+  const reopened = await import('../src/data/relationship-store.ts?profile=2');
   assert.deepEqual(reopened.useRelationshipStore.getState().people, replacement);
 });
 
@@ -62,7 +62,7 @@ test('applies system theme on launch and responds to live changes', () => {
 
 test('keeps only one assigned father and mother and allows multiple grandparents', async () => {
   globalThis.window = { localStorage: { getItem: () => null, setItem: () => {} } };
-  const { useRelationshipStore } = await import('../src/relationship-store.ts?profile=3');
+  const { useRelationshipStore } = await import('../src/data/relationship-store.ts?profile=3');
   const { addPerson, updatePerson, replacePeople } = useRelationshipStore.getState();
   replacePeople([{ id: 'legacy', displayName: 'Alex', category: 'relative', kinshipLabel: 'Father' }]);
   addPerson({ displayName: 'Other', category: 'relative', kinshipType: 'Father' });

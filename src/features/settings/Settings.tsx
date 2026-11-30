@@ -1,7 +1,10 @@
-import { Button, Dialog, Field, Heading, NativeSelect, Portal, Text } from '@chakra-ui/react';
+import { Heading, Portal, Text } from '@chakra-ui/react';
 
+import { Button } from '../../controls/button';
+import { Dialog } from '../../controls/dialog';
+import { Field, NativeSelect } from '../../controls/form';
+import type { ThemePreference } from '../../types/theme';
 import { BackupActions } from './BackupActions';
-import type { ThemePreference } from './system-theme';
 
 import './settings.css';
 

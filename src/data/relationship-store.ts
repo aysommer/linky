@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { canLinkFamilyBranch, occupiedParent } from './relationships.ts';
-import type { Person, RelationshipDetails } from './relationships';
+import { canLinkFamilyBranch, occupiedParent } from '../features/relationships/relationships.ts';
+import type { Person, RelationshipDetails } from '../types/relationships';
 
 type RelationshipState = {
   people: readonly Person[];
