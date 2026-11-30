@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Flex, Heading, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 
@@ -25,7 +25,10 @@ const FIT_OPTIONS = { maxZoom: 1 };
 
 const FAMILY_CATEGORIES: RelationshipCategory[] = ['relative'];
 const SOCIAL_CATEGORIES: RelationshipCategory[] = ['friend', 'acquaintance'];
-
+const LAYERS = [
+  { value: 'family', label: 'Relatives' },
+  { value: 'social', label: 'Friends & acquaintances' },
+];
 
 export function App() {
   const people = useRelationshipStore((state) => state.people);
@@ -91,23 +94,24 @@ export function App() {
         </Flex>
       </Flex>
       <Box as="main" className="app-main">
-        <Flex gap="2" wrap="wrap" role="group" aria-label="Relationship layer">
-          <Button size="sm" variant={layer === 'family' ? 'solid' : 'outline'} aria-pressed={layer === 'family'} onClick={() => setLayer('family')}>
-            Relatives
-          </Button>
-          <Button size="sm" variant={layer === 'social' ? 'solid' : 'outline'} aria-pressed={layer === 'social'} onClick={() => setLayer('social')}>
-            Friends &amp; acquaintances
-          </Button>
-        </Flex>
-        <Flex align="flex-end" justify="space-between" wrap="wrap" gap="4">
-          <Box>
-            <Heading as="h2" size="2xl" letterSpacing="-0.045em">{layer === 'family' ? 'Relatives' : 'Friends & acquaintances'}</Heading>
-            <Text className="graph-summary" mt="1" role="status">
-              {visiblePeople.length === 0
-                ? 'Add someone to start your graph.'
-                : `${visiblePeople.length} ${visiblePeople.length === 1 ? 'person' : 'people'} connected to you`}
-            </Text>
-          </Box>
+        <Flex align="center" justify="space-between" wrap="wrap" gap="3">
+          <SegmentGroup.Root
+            aria-label="Relationship layer"
+            className="layer-switch"
+            size="sm"
+            value={layer}
+            onValueChange={({ value }) => {
+              if (value === 'family' || value === 'social') setLayer(value);
+            }}
+          >
+            {LAYERS.map(({ value, label }) => (
+              <SegmentGroup.Item key={value} value={value}>
+                <span className="layer-switch-check" aria-hidden="true">✓</span>
+                <SegmentGroup.ItemText>{label}</SegmentGroup.ItemText>
+                <SegmentGroup.ItemHiddenInput />
+              </SegmentGroup.Item>
+            ))}
+          </SegmentGroup.Root>
           <Flex gap="2" wrap="wrap" role="group" aria-label="Add a relationship">
             {categories.map((category, index) => (
               <Button
