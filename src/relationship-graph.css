@@ -1,7 +1,11 @@
-.relationship-handle.react-flow__handle {
+.relationship-handle-center.react-flow__handle {
   top: 50%;
   bottom: auto;
   transform: translate(-50%, -50%);
+  visibility: hidden;
+}
+
+.relationship-handle-hidden {
   visibility: hidden;
 }
 

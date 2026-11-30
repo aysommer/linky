@@ -23,11 +23,14 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
   return (
     <>
       <Handle
-        className="relationship-handle"
+        id="center"
+        className="relationship-handle-center"
         isConnectable={false}
         position={person ? Position.Top : Position.Bottom}
         type={person ? 'target' : 'source'}
       />
+      <Handle id="up" className="relationship-handle-hidden" isConnectable={false} position={Position.Top} type="target" />
+      <Handle id="down" className="relationship-handle-hidden" isConnectable={false} position={Position.Bottom} type="source" />
       {person ? (
         <Menu.Root
           aria-label="Relationship actions"

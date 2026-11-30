@@ -9,7 +9,7 @@ import type { ThemePreference } from './system-theme';
 import { RelationshipActionContext, RelationshipCard } from './RelationshipCard';
 import { DeleteRelationshipDialog, RelationshipDialog } from './RelationshipDialog';
 import type { Editor, RelationshipAction } from './RelationshipDialog';
-import { createRelationshipGraph } from './relationship-graph';
+import { createFamilyGraph, createRelationshipGraph } from './relationship-graph';
 import type { RelationshipNode } from './relationship-graph';
 import { useRelationshipStore } from './relationship-store';
 import { layerForCategory, RELATIONSHIP_LABELS } from './relationships';
@@ -42,7 +42,7 @@ export function App() {
     [layer, people],
   );
   const categories = layer === 'family' ? FAMILY_CATEGORIES : SOCIAL_CATEGORIES;
-  const { nodes, edges } = useMemo(() => createRelationshipGraph(visiblePeople), [visiblePeople]);
+  const { nodes, edges } = useMemo(() => layer === 'family' ? createFamilyGraph(visiblePeople) : createRelationshipGraph(visiblePeople), [layer, visiblePeople]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const graph = useRef<ReactFlowInstance<RelationshipNode> | null>(null);
   const editorTrigger = useRef<HTMLElement | null>(null);
@@ -52,7 +52,7 @@ export function App() {
 
   useEffect(() => {
     void graph.current?.fitView(FIT_OPTIONS);
-  }, [visiblePeople.length, layer]);
+  }, [nodes]);
 
   function changeTheme(preference: ThemePreference) {
     saveThemePreference(preference);

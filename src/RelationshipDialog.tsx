@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button, Dialog, Field, Input, NativeSelect, Portal, Stack } from '@chakra-ui/react';
 
-import { isKinshipType, isMeetingYear, KINSHIP_TYPES, occupiedParent, RELATIONSHIP_LABELS } from './relationships';
+import { canLinkFamilyBranch, familyGeneration, isKinshipType, isMeetingYear, KINSHIP_TYPES, occupiedParent, RELATIONSHIP_LABELS } from './relationships';
 import type { Person, RelationshipCategory, RelationshipDetails } from './relationships';
 
 export type Editor = { category: RelationshipCategory } | { person: Person; action: RelationshipAction };
@@ -30,6 +30,17 @@ export function RelationshipDialog({
   const [category, setCategory] = useState('person' in editor ? editor.person.category : editor.category);
   const [name, setName] = useState(person?.displayName ?? '');
   const [kinship, setKinship] = useState(person?.kinshipType ?? (person?.kinshipLabel ? 'legacy' : ''));
+  const [lineageViaId, setLineageViaId] = useState(person?.lineageViaId ?? '');
+  const lineageDetails = {
+    displayName: '',
+    category: 'relative' as const,
+    ...(isKinshipType(kinship) ? { kinshipType: kinship } :
+      kinship === 'legacy' && person?.kinshipLabel ? { kinshipLabel: person.kinshipLabel } : {}),
+  };
+  const branchOptions = people.filter((candidate) =>
+    candidate.id !== person?.id && canLinkFamilyBranch(lineageDetails, candidate),
+  );
+  const selectedBranch = branchOptions.find(({ id }) => id === lineageViaId);
   const [year, setYear] = useState(person?.meetingYear?.toString() ?? '');
   const yearInvalid = category !== 'relative' && year !== '' &&
     (!/^\d{4}$/.test(year) || !isMeetingYear(Number(year)));
@@ -45,11 +56,11 @@ export function RelationshipDialog({
 
     if (category === 'relative') {
       if (parentTaken || !kinship) return;
-      if (isKinshipType(kinship)) {
-        onSave({ displayName, category, kinshipType: kinship });
-      } else if (person?.kinshipLabel) {
-        onSave({ displayName, category, kinshipLabel: person.kinshipLabel });
-      }
+      onSave({
+        ...lineageDetails,
+        displayName,
+        ...(selectedBranch ? { lineageViaId: selectedBranch.id } : {}),
+      });
       return;
     }
     onSave({ displayName, category, ...(year ? { meetingYear: Number(year) } : {}) });
@@ -120,6 +131,23 @@ export function RelationshipDialog({
                         <Input id="meeting-year" inputMode="numeric" maxLength={4} value={year}
                           onChange={(event) => setYear(event.target.value)} />
                         <Field.ErrorText>Enter a four-digit year up to the current year.</Field.ErrorText>
+                      </Field.Root>
+                    )}
+                    {category === 'relative' && Math.abs(familyGeneration(lineageDetails)) > 1 && (
+                      <Field.Root>
+                        <Field.Label htmlFor="lineage-branch">Family branch (optional)</Field.Label>
+                        <NativeSelect.Root>
+                          <NativeSelect.Field id="lineage-branch" value={selectedBranch?.id ?? ''}
+                            onChange={(event) => setLineageViaId(event.target.value)}>
+                            <option value="">Unassigned</option>
+                            {branchOptions.map((candidate) => (
+                              <option key={candidate.id} value={candidate.id}>
+                                {candidate.displayName} — {candidate.kinshipType ?? candidate.kinshipLabel}
+                              </option>
+                            ))}
+                          </NativeSelect.Field>
+                          <NativeSelect.Indicator />
+                        </NativeSelect.Root>
                       </Field.Root>
                     )}
                   </Stack>

@@ -31,9 +31,14 @@ origin for deployment. Preview on localhost supports PWA testing.
 
 1. Select the **Relatives** or **Friends & acquaintances** layer, then choose
    the corresponding add action. Each layer has its own graph centered on **Me**.
+   In the family tree, ancestors appear above **Me**, children and later
+   generations appear below, and other relatives appear to the sides.
 2. Enter a display name and choose a relationship type for relatives. The Father
    and Mother types can each be assigned once. Friends and acquaintances can
-   have an optional four-digit meeting year.
+   have an optional four-digit meeting year. For grandparents, grandchildren,
+   and later generations, choose a **Family branch** to connect through an
+   existing relative. A dashed line marks a branch with no intermediate
+   relative assigned.
 3. Select a person to edit their details, or right-click their card to open
    the **Edit** and **Delete** menu. Confirm deletion to remove the card and
    its connection.
@@ -67,16 +72,17 @@ relationships, and choose **Replace graph**. Import replaces the entire graph,
 including when importing an empty backup. An invalid file leaves your graph
 intact.
 
-Version 2 backups have a `version` field and a `people` array. Each entry has a
+Version 3 backups have a `version` field and a `people` array. Each entry has a
 unique non-empty `id`, a `displayName`, and a `category` of `relative`,
 `friend`, or `acquaintance`. Relatives can have a `kinshipType`, and friends
-and acquaintances can have a numeric `meetingYear`. Version 1 backups are
-still accepted. Older free-form `kinshipLabel` values remain visible until
+and acquaintances can have a numeric `meetingYear`. A relative's optional
+`lineageViaId` points to the intermediate relative. Version 1 and 2 backups
+are still accepted. Older free-form `kinshipLabel` values remain visible until
 you choose a type. Linky rebuilds the **Me** node and edges for each layer.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "people": [
     {
       "id": "person-1",
