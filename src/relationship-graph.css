@@ -11,11 +11,11 @@
   gap: 0.2rem;
   width: 10rem;
   padding: 0.65rem 0.75rem;
-  border: var(--xy-node-border-default);
+  border: 1px solid var(--app-border);
   border-inline-start: 4px solid var(--relationship-accent);
   border-radius: 0.65rem;
-  background: var(--xy-node-background-color-default);
-  color: var(--xy-node-color-default);
+  background: var(--app-surface);
+  color: var(--app-ink);
   text-align: start;
   line-height: 1.25;
 }
@@ -24,27 +24,16 @@ button.relationship-card {
   cursor: pointer;
 }
 
-.relationship-card:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-
-.relationship-card[data-category='relative'] {
-  --relationship-accent: #d26074;
-}
-
-.relationship-card[data-category='friend'] {
-  --relationship-accent: #5285df;
-}
-
-.relationship-card[data-category='acquaintance'] {
-  --relationship-accent: #339983;
+button.relationship-card:hover {
+  background: var(--app-page);
 }
 
 .relationship-card-me {
   width: auto;
   min-width: 4.5rem;
-  border: 1px solid currentColor;
+  border-color: var(--app-ink);
+  background: var(--app-ink);
+  color: var(--app-surface);
   text-align: center;
   font-weight: 700;
 }

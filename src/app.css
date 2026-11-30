@@ -1,0 +1,138 @@
+:root {
+  color-scheme: light dark;
+  --app-page: #f5f5f7;
+  --app-surface: #fff;
+  --app-ink: #17171b;
+  --app-muted: #565760;
+  --app-border: #dedee4;
+  --graph-dots: #c9c9d2;
+  --graph-edge: #777984;
+  --graph-relative: #a63e58;
+  --graph-friend: #285cb6;
+  --graph-acquaintance: #226e59;
+  --app-focus: #235dbb;
+}
+
+:root.dark {
+  --app-page: #101013;
+  --app-surface: #19191d;
+  --app-ink: #f4f4f6;
+  --app-muted: #adadb9;
+  --app-border: #393941;
+  --graph-dots: #42424b;
+  --graph-edge: #92929e;
+  --graph-relative: #f388a2;
+  --graph-friend: #8ab3ff;
+  --graph-acquaintance: #72d6bb;
+  --app-focus: #9cbeff;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--app-page);
+  color: var(--app-ink);
+}
+
+.app-header {
+  padding: 0.75rem clamp(1rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+
+.brand-icon {
+  flex: none;
+  border-radius: 0.45rem;
+}
+
+.app-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(100%, 100rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.graph-summary {
+  color: var(--app-muted);
+}
+
+.graph-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 19rem;
+  height: 55dvh;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 1rem;
+  background: var(--app-surface);
+}
+
+.graph-canvas .react-flow {
+  position: absolute;
+  inset: 0;
+  --xy-background-color: var(--app-surface);
+  --xy-background-pattern-color: var(--graph-dots);
+  --xy-edge-stroke: var(--graph-edge);
+  --xy-controls-button-background-color: var(--app-surface);
+  --xy-controls-button-color: var(--app-ink);
+  --xy-controls-button-border-color: var(--app-border);
+  --xy-controls-button-background-color-hover: var(--app-page);
+}
+
+.category-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--relationship-accent);
+}
+
+[data-category='relative'] {
+  --relationship-accent: var(--graph-relative);
+}
+
+[data-category='friend'] {
+  --relationship-accent: var(--graph-friend);
+}
+
+[data-category='acquaintance'] {
+  --relationship-accent: var(--graph-acquaintance);
+}
+
+.graph-canvas :focus-visible,
+.backup-file:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.backup-file {
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+}
+
+.backup-file::file-selector-button {
+  margin-inline-end: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.4rem;
+  background: var(--app-page);
+  color: var(--app-ink);
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

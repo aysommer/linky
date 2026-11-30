@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { parseBackup, serializeBackup } from '../src/relationship-backup.ts';
+import { createRelationshipGraph } from '../src/relationship-graph.ts';
+
+const people = [
+  { id: 'one', displayName: 'Alex', category: 'relative', kinshipLabel: 'Cousin' },
+  { id: 'two', displayName: 'Sam', category: 'friend' },
+  { id: 'three', displayName: 'Taylor', category: 'acquaintance' },
+];
+
+test('round-trips an entire graph and an empty graph', () => {
+  const restored = parseBackup(serializeBackup(people));
+
+  assert.deepEqual(restored, people);
+  assert.deepEqual(createRelationshipGraph(restored), createRelationshipGraph(people));
+  assert.deepEqual(parseBackup(serializeBackup([])), []);
+});
+
+test('rejects malformed or unsupported backups with actionable errors', () => {
+  assert.throws(() => parseBackup('{'), /valid JSON/);
+  assert.throws(() => parseBackup('{}'), /missing its version/);
+  assert.throws(() => parseBackup('{"version":2,"people":[]}'), /unsupported/);
+  assert.throws(() => parseBackup('{"version":1,"people":{}}'), /people array/);
+});
+
+test('rejects duplicate IDs, invalid required fields, and invalid kinship labels', () => {
+  assert.throws(() => parseBackup(serializeBackup([people[0], people[0]])), /duplicate ID/);
+  assert.throws(() => parseBackup(serializeBackup([{ ...people[0], id: '' }])), /ID and display name/);
+  assert.throws(() => parseBackup(serializeBackup([{ ...people[0], displayName: ' ' }])), /ID and display name/);
+  assert.throws(() => parseBackup(serializeBackup([{ ...people[0], category: 'other' }])), /must be a relative/);
+  assert.throws(() => parseBackup(serializeBackup([{ ...people[0], kinshipLabel: 1 }])), /invalid kinship/);
+  assert.throws(() => parseBackup(serializeBackup([{ ...people[1], kinshipLabel: 'Cousin' }])), /Only relatives/);
+});
