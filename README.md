@@ -9,6 +9,8 @@ Choose English or Russian under **Settings**. Linky remembers your choice in
 the current browser profile. On first launch, it uses Russian when the browser
 prefers Russian and English otherwise.
 
+The native WinUI 3 application lives in [apps/windows](apps/windows/README.md).
+
 ## Run locally
 
 Use Node.js 24 LTS and npm.
