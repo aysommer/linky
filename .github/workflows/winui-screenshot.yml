@@ -1,0 +1,88 @@
+name: Capture WinUI window
+
+on:
+  push:
+    branches:
+      - codex/winui-graph-screenshot
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Linky
+        run: dotnet build apps/windows/src/Linky.App --configuration Release -p:Platform=x64
+      - name: Launch Linky and capture its window
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class WindowCapture {
+              [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+              [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+              [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+              [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect bounds, int size);
+              [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect bounds);
+              [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr destination, uint flags);
+              [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+          }
+          '@
+          [WindowCapture]::SetProcessDPIAware() | Out-Null
+          $exe = Get-ChildItem apps/windows/src/Linky.App/bin -Recurse -Filter Linky.App.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Linky.App.exe is missing.' }
+          $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              $process.Refresh()
+              if ($process.HasExited) { throw "Linky exited with code $($process.ExitCode)." }
+              if ($process.MainWindowHandle -ne 0) { break }
+            }
+            $window = $process.MainWindowHandle
+            if ($window -eq 0) { throw 'Linky did not create an accessible window.' }
+            $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+            $width = [Math]::Min(860, $screen.Width - 48)
+            $height = [Math]::Min(580, $screen.Height - 48)
+            [WindowCapture]::SetWindowPos($window, [IntPtr](-1), ($screen.X + 24), ($screen.Y + 24), $width, $height, 64) | Out-Null
+            [WindowCapture]::SetForegroundWindow($window) | Out-Null
+            Start-Sleep -Seconds 2
+            $bounds = New-Object WindowCapture+Rect
+            if ([WindowCapture]::DwmGetWindowAttribute($window, 9, [ref]$bounds, 16) -ne 0) {
+              if (-not [WindowCapture]::GetWindowRect($window, [ref]$bounds)) { throw 'Unable to get window bounds.' }
+            }
+            $width = $bounds.Right - $bounds.Left
+            $height = $bounds.Bottom - $bounds.Top
+            $bitmap = [System.Drawing.Bitmap]::new($width, $height)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            try {
+              $graphics.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $bitmap.Size)
+            } catch {
+              $dc = $graphics.GetHdc()
+              try {
+                if (-not [WindowCapture]::PrintWindow($window, $dc, 2)) { throw 'Window capture failed.' }
+              } finally {
+                $graphics.ReleaseHdc($dc)
+              }
+            }
+            $bitmap.Save((Join-Path $PWD 'linky-winui.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $bitmap.Dispose()
+            Write-Host "Captured $($process.MainWindowTitle) ($width x $height)."
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linky-winui-screenshot
+          path: linky-winui.png
+          if-no-files-found: error
+          retention-days: 7
