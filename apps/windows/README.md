@@ -1,8 +1,8 @@
 # Linky for Windows
 
-The Windows app uses WinUI 3 and the Windows App SDK. The first stage provides
-an unpackaged shell and a platform-independent model for relationships and
-family branches.
+The Windows app uses WinUI 3 and the Windows App SDK. The current build
+provides an unpackaged shell, separate family and social graph views, and
+a platform-independent layout engine.
 
 ## Requirements
 
@@ -18,6 +18,14 @@ Alternatively, from this directory run:
 dotnet build src/Linky.App --configuration Debug -p:Platform=x64
 .\src\Linky.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Linky.App.exe
 ```
+
+## Graph controls
+
+Choose **Relatives** or **Friends and acquaintances** above the graph. Drag
+the canvas with the left mouse button or use the middle button anywhere on
+the canvas to pan. Touch users can drag and pinch. Use **+**, **−**, and
+**Fit view** to zoom. The app starts with an empty graph in each layer,
+represented by the **Me** node.
 
 The core tests also run on systems with the .NET SDK for Linux and macOS.
 
