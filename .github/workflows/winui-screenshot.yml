@@ -44,7 +44,11 @@ jobs:
             for ($attempt = 0; $attempt -lt 60; $attempt++) {
               Start-Sleep -Milliseconds 500
               $process.Refresh()
-              if ($process.HasExited) { throw "Linky exited with code $($process.ExitCode)." }
+              if ($process.HasExited) {
+                $errorFile = Join-Path ([System.IO.Path]::GetTempPath()) "linky-winui-error.txt"
+                if (Test-Path $errorFile) { Get-Content $errorFile | Write-Host }
+                throw "Linky exited with code $($process.ExitCode)."
+              }
               if ($process.MainWindowHandle -ne 0) { break }
             }
             $window = $process.MainWindowHandle

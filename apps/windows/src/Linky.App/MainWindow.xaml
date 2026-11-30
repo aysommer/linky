@@ -30,7 +30,12 @@
             </StackPanel>
         </RelativePanel>
 
-        <Border Grid.Row="1"
+        <TextBlock x:Name="GraphSecondaryText"
+                   Visibility="Collapsed"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+        <Border x:Name="GraphFrame"
+                Grid.Row="1"
                 CornerRadius="8"
                 BorderThickness="1"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
