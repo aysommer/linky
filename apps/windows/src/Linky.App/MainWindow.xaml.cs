@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
     private Point panStart;
     private Point panOffsets;
 
-    public MainWindow() : this([]) { }
+    public MainWindow() : this(Array.Empty<Relationship>()) { }
 
     internal MainWindow(IReadOnlyList<Relationship> people)
     {
@@ -35,7 +35,7 @@ public sealed partial class MainWindow : Window
 
     private void RenderGraph()
     {
-        if (GraphCanvas is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
+        if (GraphCanvas is null || GraphFrame is null || GraphSecondaryText is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
             return;
 
         var graph = RelationshipGraphLayout.Create(people,
@@ -96,7 +96,7 @@ public sealed partial class MainWindow : Window
         var line = new Polyline
         {
             Points = points,
-            Stroke = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Stroke = GraphSecondaryText.Foreground,
             StrokeThickness = 1,
             IsHitTestVisible = false,
         };
@@ -114,8 +114,8 @@ public sealed partial class MainWindow : Window
             Height = size.Height,
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
-            Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"],
+            BorderBrush = GraphFrame.BorderBrush,
+            Background = GraphFrame.Background,
             Padding = new Thickness(12, 6, 12, 6),
         };
         var labels = new StackPanel
@@ -129,7 +129,7 @@ public sealed partial class MainWindow : Window
         {
             Text = name,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
         });
 
         if (node.Person is { } person)
@@ -164,13 +164,13 @@ public sealed partial class MainWindow : Window
         null => person.KinshipLabel,
     };
 
-    private static void AddCardDetail(StackPanel labels, string text) =>
+    private void AddCardDetail(StackPanel labels, string text) =>
         labels.Children.Add(new TextBlock
         {
             Text = text,
             FontSize = 12,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Foreground = GraphSecondaryText.Foreground,
         });
 
     private void FitView(object sender, RoutedEventArgs args) => CenterView(fitZoom);
@@ -200,7 +200,7 @@ public sealed partial class MainWindow : Window
         var point = args.GetCurrentPoint(GraphScroll);
         if (args.Pointer.PointerDeviceType != PointerDeviceType.Mouse ||
             !(point.Properties.IsMiddleButtonPressed ||
-              point.Properties.IsLeftButtonPressed && args.OriginalSource == GraphCanvas) ||
+              point.Properties.IsLeftButtonPressed && ReferenceEquals(args.OriginalSource, GraphCanvas)) ||
             !GraphCanvas.CapturePointer(args.Pointer))
             return;
 
