@@ -53,10 +53,6 @@
   border-top: 1px solid var(--app-border);
 }
 
-.settings-row .settings-theme {
-  width: min(100%, 8.5rem);
-}
-
 .settings-description {
   margin: 0.25rem 0 0;
   color: var(--app-muted);
@@ -85,4 +81,8 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+.settings-row .settings-theme {
+  width: min(100%, 10rem);
 }

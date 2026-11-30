@@ -1,6 +1,8 @@
 import { Button } from '../../controls/button';
 import { Dialog } from '../../controls/dialog';
 import '../../controls/form';
+import { useTranslation } from '../../i18n/context';
+import type { Language } from '../../i18n/language';
 import type { ThemePreference } from '../../types/theme';
 import { BackupActions } from './BackupActions';
 
@@ -8,30 +10,33 @@ import './settings.css';
 
 type SettingsProps = {
   theme: ThemePreference;
+  language: Language;
+  onLanguageChange: (language: Language) => void;
   onThemeChange: (theme: ThemePreference) => void;
 };
 
-export function Settings({ theme, onThemeChange }: SettingsProps) {
+export function Settings({ theme, language, onThemeChange, onLanguageChange }: SettingsProps) {
+  const t = useTranslation();
   return (
     <Dialog.Root>
-      <Dialog.Trigger render={<Button />}>Settings</Dialog.Trigger>
+      <Dialog.Trigger render={<Button />}>{t('settings')}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="dialog-backdrop" />
         <Dialog.Viewport className="dialog-viewport">
           <Dialog.Popup className="dialog-popup settings-window">
             <header className="dialog-header settings-header">
-              <Dialog.Title className="dialog-title">Settings</Dialog.Title>
+              <Dialog.Title className="dialog-title">{t('settings')}</Dialog.Title>
             </header>
             <div className="dialog-body settings-body">
               <section className="settings-card" aria-labelledby="appearance-heading">
                 <header className="settings-card-header">
-                  <h2 id="appearance-heading">Appearance</h2>
+                  <h2 id="appearance-heading">{t('appearance')}</h2>
                 </header>
                 <div className="settings-row">
                   <div>
-                    <label className="form-label" htmlFor="theme-preference">Theme</label>
+                    <label className="form-label" htmlFor="theme-preference">{t('theme')}</label>
                     <p id="theme-description" className="settings-description">
-                      Follow your device or choose light or dark.
+                      {t('themeDescription')}
                     </p>
                   </div>
                   <select
@@ -44,16 +49,33 @@ export function Settings({ theme, onThemeChange }: SettingsProps) {
                       if (value === 'system' || value === 'light' || value === 'dark') onThemeChange(value);
                     }}
                   >
-                    <option value="system">System</option>
-                    <option value="light">Light</option>
-                    <option value="dark">Dark</option>
+                    <option value="system">{t('themeSystem')}</option>
+                    <option value="light">{t('themeLight')}</option>
+                    <option value="dark">{t('themeDark')}</option>
+                  </select>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <label className="form-label" htmlFor="language-preference">{t('language')}</label>
+                  </div>
+                  <select
+                    className="form-input form-select settings-theme"
+                    id="language-preference"
+                    value={language}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === 'en' || value === 'ru') onLanguageChange(value);
+                    }}
+                  >
+                    <option value="en" lang="en">{t('english')}</option>
+                    <option value="ru" lang="ru">{t('russian')}</option>
                   </select>
                 </div>
               </section>
               <BackupActions />
             </div>
             <footer className="dialog-footer">
-              <Dialog.Close render={<Button variant="primary" />}>Done</Dialog.Close>
+              <Dialog.Close render={<Button variant="primary" />}>{t('done')}</Dialog.Close>
             </footer>
           </Dialog.Popup>
         </Dialog.Viewport>

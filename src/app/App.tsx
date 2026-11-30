@@ -12,6 +12,9 @@ import { DeleteRelationshipDialog, RelationshipDialog } from '../features/relati
 import { RELATIONSHIP_LABELS } from '../features/relationships/options';
 import { layerForCategory } from '../features/relationships/relationships';
 import { Settings } from '../features/settings/Settings';
+import { LanguageContext } from '../i18n/context';
+import { createTranslator, readLanguage, saveLanguage } from '../i18n/language';
+import type { Language } from '../i18n/language';
 import { applySystemTheme, readThemePreference, saveThemePreference } from '../theme/system-theme';
 import type { Editor, RelationshipAction } from '../types/editor';
 import type { RelationshipNode } from '../types/graph';
@@ -28,9 +31,9 @@ const FIT_OPTIONS = { maxZoom: 1 };
 const FAMILY_CATEGORIES: RelationshipCategory[] = ['relative'];
 const SOCIAL_CATEGORIES: RelationshipCategory[] = ['friend', 'acquaintance'];
 const LAYERS = [
-  { value: 'family', label: 'Relatives' },
-  { value: 'social', label: 'Friends & acquaintances' },
-];
+  { value: 'family', label: 'relatives' },
+  { value: 'social', label: 'friendsAndAcquaintances' },
+] as const;
 
 export function App() {
   const people = useRelationshipStore((state) => state.people);
@@ -38,6 +41,17 @@ export function App() {
   const updatePerson = useRelationshipStore((state) => state.updatePerson);
   const removePerson = useRelationshipStore((state) => state.removePerson);
   const [layer, setLayer] = useState<RelationshipLayer>('family');
+  const [language, setLanguage] = useState(readLanguage);
+  const t = createTranslator(language);
+  const graphLabels = useMemo(() => {
+    const translate = createTranslator(language);
+    return {
+      'controls.ariaLabel': translate('graphControls'),
+      'controls.zoomIn.ariaLabel': translate('zoomIn'),
+      'controls.zoomOut.ariaLabel': translate('zoomOut'),
+      'controls.fitView.ariaLabel': translate('fitView'),
+    };
+  }, [language]);
   const [theme, setTheme] = useState(readThemePreference);
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const visiblePeople = useMemo(
@@ -56,6 +70,15 @@ export function App() {
   useEffect(() => {
     void graph.current?.fitView(FIT_OPTIONS);
   }, [nodes]);
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  function changeLanguage(preference: Language) {
+    saveLanguage(preference);
+    setLanguage(preference);
+  }
 
   function changeTheme(preference: ThemePreference) {
     saveThemePreference(preference);
@@ -92,90 +115,93 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <h1 className="app-name">Linky</h1>
-        <Settings theme={theme} onThemeChange={changeTheme} />
-      </header>
-      <main className="app-main">
-        <div className="app-toolbar">
-          <div className="add-actions" role="group" aria-label="Add a relationship">
-            {categories.map((category, index) => (
-              <Button
-                key={category}
-                ref={index === 0 ? firstAction : undefined}
-                onClick={(event) => {
-                  editorTrigger.current = event.currentTarget;
-                  setEditor({ category });
-                }}
-              >
-                <span className="category-dot" data-category={category} aria-hidden="true" />
-                Add {RELATIONSHIP_LABELS[category]}
-              </Button>
-            ))}
+    <LanguageContext value={language}>
+      <div className="app-shell">
+        <header className="app-header">
+          <h1 className="app-name">Linky</h1>
+          <Settings theme={theme} onThemeChange={changeTheme} language={language} onLanguageChange={changeLanguage} />
+        </header>
+        <main className="app-main">
+          <div className="app-toolbar">
+            <div className="add-actions" role="group" aria-label={t('addRelationship')}>
+              {categories.map((category, index) => (
+                <Button
+                  key={category}
+                  ref={index === 0 ? firstAction : undefined}
+                  onClick={(event) => {
+                    editorTrigger.current = event.currentTarget;
+                    setEditor({ category });
+                  }}
+                >
+                  <span className="category-dot" data-category={category} aria-hidden="true" />
+                  {t(`add${RELATIONSHIP_LABELS[category]}`)}
+                </Button>
+              ))}
+            </div>
+            <RadioGroup
+              aria-label={t('relationshipLayer')}
+              className="layer-switch"
+              value={layer}
+              onValueChange={(value) => {
+                if (value === 'family' || value === 'social') setLayer(value);
+              }}
+            >
+              {LAYERS.map(({ value, label }) => (
+                <Radio.Root className="layer-option" key={value} value={value}>
+                  <span className="layer-switch-check" aria-hidden="true">✓</span>
+                  <span>{t(label)}</span>
+                </Radio.Root>
+              ))}
+            </RadioGroup>
           </div>
-          <RadioGroup
-            aria-label="Relationship layer"
-            className="layer-switch"
-            value={layer}
-            onValueChange={(value) => {
-              if (value === 'family' || value === 'social') setLayer(value);
-            }}
-          >
-            {LAYERS.map(({ value, label }) => (
-              <Radio.Root className="layer-option" key={value} value={value}>
-                <span className="layer-switch-check" aria-hidden="true">✓</span>
-                <span>{label}</span>
-              </Radio.Root>
-            ))}
-          </RadioGroup>
-        </div>
-        <section className="graph-canvas" aria-label="Relationship graph">
-          <div className="graph-viewport">
-            <RelationshipActionContext.Provider value={openRelationship}>
-              <ReactFlow
-                aria-label="Relationship graph"
-                key={layer}
-                colorMode={resolvedTheme}
-                edges={edges}
-                edgesFocusable={false}
-                elementsSelectable={false}
-                fitView
-                fitViewOptions={FIT_OPTIONS}
-                minZoom={0.05}
-                nodeOrigin={NODE_ORIGIN}
-                nodeTypes={NODE_TYPES}
-                nodes={nodes}
-                nodesConnectable={false}
-                nodesDraggable={false}
-                nodesFocusable={false}
-                onInit={(instance) => { graph.current = instance; }}
-              >
-                <Background gap={24} size={1.2} />
-                <Controls showInteractive={false} />
-              </ReactFlow>
-            </RelationshipActionContext.Provider>
-          </div>
-        </section>
-      </main>
-      {editor && ('person' in editor && editor.action === 'delete' ? (
-        <DeleteRelationshipDialog
-          person={editor.person}
-          open
-          finalFocus={getFinalFocus}
-          onClose={closeEditor}
-          onRemove={deleteRelationship}
-        />
-      ) : (
-        <RelationshipDialog
-          editor={editor}
-          people={people}
-          finalFocus={getFinalFocus}
-          onClose={closeEditor}
-          onRemove={deleteRelationship}
-          onSave={saveRelationship}
-        />
-      ))}
-    </div>
+          <section className="graph-canvas" aria-label={t('relationshipGraph')}>
+            <div className="graph-viewport">
+              <RelationshipActionContext.Provider value={openRelationship}>
+                <ReactFlow
+                  aria-label={t('relationshipGraph')}
+                  key={layer}
+                  ariaLabelConfig={graphLabels}
+                  colorMode={resolvedTheme}
+                  edges={edges}
+                  edgesFocusable={false}
+                  elementsSelectable={false}
+                  fitView
+                  fitViewOptions={FIT_OPTIONS}
+                  minZoom={0.05}
+                  nodeOrigin={NODE_ORIGIN}
+                  nodeTypes={NODE_TYPES}
+                  nodes={nodes}
+                  nodesConnectable={false}
+                  nodesDraggable={false}
+                  nodesFocusable={false}
+                  onInit={(instance) => { graph.current = instance; }}
+                >
+                  <Background gap={24} size={1.2} />
+                  <Controls showInteractive={false} />
+                </ReactFlow>
+              </RelationshipActionContext.Provider>
+            </div>
+          </section>
+        </main>
+        {editor && ('person' in editor && editor.action === 'delete' ? (
+          <DeleteRelationshipDialog
+            person={editor.person}
+            open
+            finalFocus={getFinalFocus}
+            onClose={closeEditor}
+            onRemove={deleteRelationship}
+          />
+        ) : (
+          <RelationshipDialog
+            editor={editor}
+            people={people}
+            finalFocus={getFinalFocus}
+            onClose={closeEditor}
+            onRemove={deleteRelationship}
+            onSave={saveRelationship}
+          />
+        ))}
+      </div>
+    </LanguageContext>
   );
 }

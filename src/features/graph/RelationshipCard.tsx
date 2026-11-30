@@ -3,16 +3,17 @@ import { ContextMenu } from '@base-ui/react/context-menu';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 
+import { useTranslation } from '../../i18n/context';
 import type { RelationshipAction } from '../../types/editor';
 import type { RelationshipNode } from '../../types/graph';
 import type { Person } from '../../types/relationships';
-import { RELATIONSHIP_LABELS } from '../relationships/options';
 
 type OpenRelationship = (person: Person, action: RelationshipAction, trigger: HTMLButtonElement) => void;
 
 export const RelationshipActionContext = createContext<OpenRelationship | null>(null);
 
 export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNode>) {
+  const t = useTranslation();
   const openRelationship = useContext(RelationshipActionContext);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -42,25 +43,25 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
             }}
           >
             <span className="relationship-name">{person.displayName}</span>
-            <span className="relationship-category">{RELATIONSHIP_LABELS[person.category]}</span>
+            <span className="relationship-category">{t(person.category)}</span>
             {(person.kinshipType || person.kinshipLabel) && (
-              <span className="relationship-kinship">{person.kinshipType ?? person.kinshipLabel}</span>
+              <span className="relationship-kinship">{person.kinshipType ? t(person.kinshipType) : person.kinshipLabel}</span>
             )}
-            {person.meetingYear && <span className="relationship-kinship">Met in {person.meetingYear}</span>}
+            {person.meetingYear && <span className="relationship-kinship">{t('metIn', { year: person.meetingYear })}</span>}
           </ContextMenu.Trigger>
           <ContextMenu.Portal>
             <ContextMenu.Positioner className="relationship-menu-positioner">
-              <ContextMenu.Popup className="relationship-menu" aria-label="Relationship actions">
-                <ContextMenu.Item className="relationship-menu-item" onClick={() => open('edit')}>Edit</ContextMenu.Item>
+              <ContextMenu.Popup className="relationship-menu" aria-label={t('relationshipActions')}>
+                <ContextMenu.Item className="relationship-menu-item" onClick={() => open('edit')}>{t('edit')}</ContextMenu.Item>
                 <ContextMenu.Item className="relationship-menu-item relationship-menu-delete" onClick={() => open('delete')}>
-                  Delete
+                  {t('delete')}
                 </ContextMenu.Item>
               </ContextMenu.Popup>
             </ContextMenu.Positioner>
           </ContextMenu.Portal>
         </ContextMenu.Root>
       ) : (
-        <div className="relationship-card relationship-card-me">Me</div>
+        <div className="relationship-card relationship-card-me">{t('me')}</div>
       )}
     </>
   );

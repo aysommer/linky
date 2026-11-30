@@ -103,6 +103,10 @@ select {
   max-width: 100%;
 }
 
+.add-actions > .ui-button {
+  white-space: normal;
+}
+
 .add-actions > .ui-button:not(:last-child) {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
@@ -191,6 +195,7 @@ select {
 }
 
 .category-dot {
+  flex: none;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;

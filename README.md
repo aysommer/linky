@@ -5,6 +5,10 @@ to a graph centered on **Me**. Linky runs in the browser, stores your data in th
 current browser profile, and follows the operating system's appearance by default. Choose System, Light,
 or Dark under **Settings**.
 
+Choose English or Russian under **Settings**. Linky remembers your choice in
+the current browser profile. On first launch, it uses Russian when the browser
+prefers Russian and English otherwise.
+
 ## Run locally
 
 Use Node.js 24 LTS and npm.

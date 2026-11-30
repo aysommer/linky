@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { Button } from '../../controls/button';
 import { AlertDialog, Dialog } from '../../controls/dialog';
 import { Field, Input } from '../../controls/form';
+import { useTranslation } from '../../i18n/context';
 import type { Editor } from '../../types/editor';
 import type { Person, RelationshipCategory, RelationshipDetails } from '../../types/relationships';
 import { KINSHIP_TYPES, RELATIONSHIP_LABELS } from './options';
@@ -26,6 +27,7 @@ export function RelationshipDialog({
   onRemove,
   finalFocus,
 }: RelationshipDialogProps) {
+  const t = useTranslation();
   const person = 'person' in editor ? editor.person : null;
   const [category, setCategory] = useState('person' in editor ? editor.person.category : editor.category);
   const [name, setName] = useState(person?.displayName ?? '');
@@ -74,60 +76,60 @@ export function RelationshipDialog({
           <Dialog.Popup className="dialog-popup" initialFocus={nameInput} finalFocus={finalFocus}>
             <header className="dialog-header">
               <Dialog.Title className="dialog-title">
-                {person ? 'Edit relationship' : `Add ${RELATIONSHIP_LABELS[category].toLowerCase()}`}
+                {person ? t('editRelationship') : t(`add${RELATIONSHIP_LABELS[category]}`)}
               </Dialog.Title>
             </header>
             <div className="dialog-body">
               <form className="form-grid" id="relationship-form" onSubmit={handleSubmit}>
                 <Field.Root className="form-field">
-                  <Field.Label className="form-label">Display name</Field.Label>
+                  <Field.Label className="form-label">{t('displayName')}</Field.Label>
                   <Input className="form-input" required ref={nameInput} value={name}
                     onChange={(event) => setName(event.target.value)} />
                 </Field.Root>
                 {person && (
                   <div className="form-field">
-                    <label className="form-label" htmlFor="relationship-category">Category</label>
+                    <label className="form-label" htmlFor="relationship-category">{t('category')}</label>
                     <select className="form-input form-select" id="relationship-category" value={category}
                       onChange={(event) => setCategory(event.target.value as RelationshipCategory)}>
-                      {Object.entries(RELATIONSHIP_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
+                      {(Object.keys(RELATIONSHIP_LABELS) as RelationshipCategory[]).map((value) => (
+                        <option key={value} value={value}>{t(value)}</option>
                       ))}
                     </select>
                   </div>
                 )}
                 {category === 'relative' ? (
                   <div className="form-field">
-                    <label className="form-label" htmlFor="kinship-type">Relationship type</label>
+                    <label className="form-label" htmlFor="kinship-type">{t('relationshipType')}</label>
                     <select className="form-input form-select" id="kinship-type" required value={kinship}
                       aria-invalid={parentTaken || undefined} onChange={(event) => setKinship(event.target.value)}>
-                      <option value="" disabled>Select a relationship type</option>
-                      {person?.kinshipLabel && <option value="legacy">{person.kinshipLabel} (saved label)</option>}
+                      <option value="" disabled>{t('chooseRelationshipType')}</option>
+                      {person?.kinshipLabel && <option value="legacy">{t('savedLabel', { label: person.kinshipLabel })}</option>}
                       {KINSHIP_TYPES.map((type) => (
                         <option key={type} value={type} disabled={occupiedParent(people, type, person?.id)}>
-                          {type}
+                          {t(type)}
                         </option>
                       ))}
                     </select>
                   </div>
                 ) : (
                   <Field.Root className="form-field" invalid={yearInvalid}>
-                    <Field.Label className="form-label">Year you met (optional)</Field.Label>
+                    <Field.Label className="form-label">{t('meetingYear')}</Field.Label>
                     <Input className="form-input" inputMode="numeric" maxLength={4} value={year}
                       onChange={(event) => setYear(event.target.value)} />
                     {yearInvalid && (
-                      <Field.Error match className="form-error">Enter a four-digit year up to the current year.</Field.Error>
+                      <Field.Error match className="form-error">{t('invalidYear')}</Field.Error>
                     )}
                   </Field.Root>
                 )}
                 {category === 'relative' && Math.abs(familyGeneration(lineageDetails)) > 1 && (
                   <div className="form-field">
-                    <label className="form-label" htmlFor="lineage-branch">Family branch (optional)</label>
+                    <label className="form-label" htmlFor="lineage-branch">{t('familyBranch')}</label>
                     <select className="form-input form-select" id="lineage-branch" value={selectedBranch?.id ?? ''}
                       onChange={(event) => setLineageViaId(event.target.value)}>
-                      <option value="">Unassigned</option>
+                      <option value="">{t('unassigned')}</option>
                       {branchOptions.map((candidate) => (
                         <option key={candidate.id} value={candidate.id}>
-                          {candidate.displayName} — {candidate.kinshipType ?? candidate.kinshipLabel}
+                          {candidate.displayName} — {candidate.kinshipType ? t(candidate.kinshipType) : candidate.kinshipLabel}
                         </option>
                       ))}
                     </select>
@@ -138,13 +140,13 @@ export function RelationshipDialog({
             <footer className="dialog-footer">
               {person && (
                 <Button ref={removeTrigger} className="dialog-delete-action" variant="ghost" onClick={() => setConfirmRemoval(true)}>
-                  Delete
+                  {t('delete')}
                 </Button>
               )}
-              <Dialog.Close render={<Button />}>Cancel</Dialog.Close>
+              <Dialog.Close render={<Button />}>{t('cancel')}</Dialog.Close>
               <Button variant="primary" form="relationship-form" type="submit"
                 disabled={!name.trim() || yearInvalid || (category === 'relative' && (!kinship || parentTaken))}>
-                Save
+                {t('save')}
               </Button>
             </footer>
             {person && (
@@ -174,6 +176,7 @@ type DeleteRelationshipDialogProps = {
 export function DeleteRelationshipDialog({
   person, open, onClose, onRemove, finalFocus,
 }: DeleteRelationshipDialogProps) {
+  const t = useTranslation();
   const cancel = useRef<HTMLButtonElement>(null);
 
   return (
@@ -183,16 +186,16 @@ export function DeleteRelationshipDialog({
         <AlertDialog.Viewport className="dialog-viewport">
           <AlertDialog.Popup className="dialog-popup" initialFocus={cancel} finalFocus={finalFocus}>
             <header className="dialog-header">
-              <AlertDialog.Title className="dialog-title">Delete relationship?</AlertDialog.Title>
+              <AlertDialog.Title className="dialog-title">{t('deleteRelationship')}</AlertDialog.Title>
             </header>
             <div className="dialog-body">
               <AlertDialog.Description className="dialog-description">
-                Remove {person.displayName} and their connection from the graph?
+                {t('deleteDescription', { name: person.displayName })}
               </AlertDialog.Description>
             </div>
             <footer className="dialog-footer">
-              <AlertDialog.Close render={<Button ref={cancel} />}>Cancel</AlertDialog.Close>
-              <Button variant="danger" onClick={() => onRemove(person.id)}>Delete</Button>
+              <AlertDialog.Close render={<Button ref={cancel} />}>{t('cancel')}</AlertDialog.Close>
+              <Button variant="danger" onClick={() => onRemove(person.id)}>{t('delete')}</Button>
             </footer>
           </AlertDialog.Popup>
         </AlertDialog.Viewport>

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 
 import { Button } from '../../controls/button';
-import { parseBackup, serializeBackup } from '../../data/relationship-backup';
+import { BackupError, parseBackup, serializeBackup } from '../../data/relationship-backup';
 import { useRelationshipStore } from '../../data/relationship-store';
+import { useTranslation } from '../../i18n/context';
 import type { Person } from '../../types/relationships';
 
 type ImportState =
   | { kind: 'reading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; error: BackupError }
   | { kind: 'ready'; name: string; people: Person[] }
   | { kind: 'imported'; count: number };
 
@@ -23,11 +24,8 @@ function exportBackup() {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function relationshipCount(count: number) {
-  return `${count} ${count === 1 ? 'relationship' : 'relationships'}`;
-}
-
 export function BackupActions() {
+  const t = useTranslation();
   const [backup, setBackup] = useState<ImportState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const importButton = useRef<HTMLButtonElement>(null);
@@ -39,7 +37,7 @@ export function BackupActions() {
 
     try {
       const contents = await file.text().catch(() => {
-        throw new Error('The file could not be read. Choose the backup again.');
+        throw new BackupError('backupErrorRead');
       });
       if (readId === pendingRead.current) {
         setBackup({ kind: 'ready', name: file.name, people: parseBackup(contents) });
@@ -48,7 +46,7 @@ export function BackupActions() {
       if (readId === pendingRead.current) {
         setBackup({
           kind: 'error',
-          message: failure instanceof Error ? failure.message : 'Choose a valid Linky backup.',
+          error: failure instanceof BackupError ? failure : new BackupError('backupErrorUnknown'),
         });
       }
     }
@@ -63,22 +61,22 @@ export function BackupActions() {
   return (
     <section className="settings-card" aria-labelledby="backup-heading">
       <header className="settings-card-header">
-        <h2 id="backup-heading">Backup &amp; restore</h2>
+        <h2 id="backup-heading">{t('backupRestore')}</h2>
       </header>
       <div className="settings-row">
         <div>
-          <h3>Export backup</h3>
-          <p className="settings-description">Download all relationships as a JSON file.</p>
+          <h3>{t('exportBackup')}</h3>
+          <p className="settings-description">{t('exportDescription')}</p>
         </div>
-        <Button variant="outline" onClick={exportBackup}>Export JSON</Button>
+        <Button variant="outline" onClick={exportBackup}>{t('exportJson')}</Button>
       </div>
       <div className="settings-row">
         <div>
-          <h3>Restore backup</h3>
-          <p className="settings-description">Replace the current graph with a Linky JSON backup.</p>
+          <h3>{t('restoreBackup')}</h3>
+          <p className="settings-description">{t('restoreDescription')}</p>
         </div>
         <Button ref={importButton} variant="outline" onClick={() => fileInput.current?.click()}>
-          Import JSON
+          {t('importJson')}
         </Button>
         <input
           ref={fileInput}
@@ -94,22 +92,23 @@ export function BackupActions() {
       </div>
       {backup && (
         <div className="settings-import">
-          {backup.kind === 'error' && <p role="alert">{backup.message}</p>}
-          {backup.kind === 'reading' && <p role="status">Reading backup...</p>}
-          {backup.kind === 'imported' && <p role="status">Imported {relationshipCount(backup.count)}.</p>}
+          {backup.kind === 'error' && <p role="alert">{t(backup.error.key, backup.error.values)}</p>}
+          {backup.kind === 'reading' && <p role="status">{t('readingBackup')}</p>}
+          {backup.kind === 'imported' && <p role="status">{t('imported', { count: backup.count })}</p>}
           {backup.kind === 'ready' && (
             <>
               <p role="status">
-                <strong>{backup.name}</strong> contains {relationshipCount(backup.people.length)}.
-                Replacing the graph will remove all current relationships.
+                <strong>{backup.name}</strong>{' '}
+                {t('backupCount', { count: backup.people.length })}{' '}
+                {t('replaceWarning')}
               </p>
               <div className="settings-import-actions">
                 <Button variant="outline" onClick={() => {
                   setBackup(null);
                   importButton.current?.focus();
-                }}>Cancel</Button>
+                }}>{t('cancel')}</Button>
                 <Button variant="danger" onClick={() => importBackup(backup.people)}>
-                  Replace graph
+                  {t('replaceGraph')}
                 </Button>
               </div>
             </>
