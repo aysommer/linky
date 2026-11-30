@@ -25,3 +25,26 @@ jobs:
         run: dotnet test apps/windows/tests/Linky.Core.Tests --configuration Release
       - name: Build WinUI
         run: dotnet build apps/windows/src/Linky.App --configuration Release -p:Platform=x64
+      - name: Verify the WinUI window opens
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem apps/windows/src/Linky.App/bin -Recurse -Filter Linky.App.exe | Select-Object -First 1
+          if (-not $exe) { throw 'The Linky executable was not built.' }
+
+          $app = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode)." }
+              if ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -eq 'Linky') { break }
+            }
+            if ($app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'Linky') {
+              throw 'The Linky window did not open.'
+            }
+            Start-Sleep -Seconds 2
+            $app.Refresh()
+            if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode) after opening." }
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id }
+          }
