@@ -159,33 +159,7 @@ body {
   --relationship-accent: var(--graph-acquaintance);
 }
 
-.graph-canvas :focus-visible,
-.backup-file:focus-visible {
+.graph-canvas :focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: -2px;
-}
-
-.backup-file {
-  max-width: 100%;
-  color: inherit;
-  font: inherit;
-}
-
-.backup-file::file-selector-button {
-  margin-inline-end: 0.5rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--app-border);
-  border-radius: 0.4rem;
-  background: var(--app-page);
-  color: var(--app-ink);
-  cursor: pointer;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

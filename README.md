@@ -61,7 +61,7 @@ then reload. Add or edit a relationship and reload again to verify persistence.
 Choose **Settings**, then **Export JSON**, to download `linky-backup.json`. The file contains the
 names and relationship details shown in the graph.
 
-To restore it, choose **Import JSON**, select the file, review the number of
+To restore it, open **Settings**, choose **Import JSON**, select the file, review the number of
 relationships, and choose **Replace graph**. Import replaces the entire graph,
 including when importing an empty backup. An invalid file leaves your graph
 intact.

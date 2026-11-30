@@ -3,7 +3,6 @@ import { Box, Button, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 
-import { BackupActions } from './BackupActions';
 import { Settings } from './Settings';
 import { applySystemTheme, readThemePreference, saveThemePreference } from './system-theme';
 import type { ThemePreference } from './system-theme';
@@ -89,7 +88,6 @@ export function App() {
       <Flex as="header" className="app-header" align="center" justify="space-between" wrap="wrap" gap="3">
         <Heading as="h1" size="xl" letterSpacing="-0.045em">Linky</Heading>
         <Flex gap="2" wrap="wrap" align="center">
-          <BackupActions />
           <Settings theme={theme} onThemeChange={changeTheme} />
         </Flex>
       </Flex>

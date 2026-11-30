@@ -1,7 +1,9 @@
-import { Button, Field, NativeSelect, Popover, Portal, Stack } from '@chakra-ui/react';
+import { Button, Dialog, Field, Heading, NativeSelect, Portal, Text } from '@chakra-ui/react';
 
-import { exportBackup } from './BackupActions';
+import { BackupActions } from './BackupActions';
 import type { ThemePreference } from './system-theme';
+
+import './settings.css';
 
 type SettingsProps = {
   theme: ThemePreference;
@@ -10,23 +12,39 @@ type SettingsProps = {
 
 export function Settings({ theme, onThemeChange }: SettingsProps) {
   return (
-    <Popover.Root positioning={{ placement: 'bottom-end' }}>
-      <Popover.Trigger asChild>
+    <Dialog.Root placement="center" scrollBehavior="inside" lazyMount unmountOnExit>
+      <Dialog.Trigger asChild>
         <Button size="sm" variant="outline">Settings</Button>
-      </Popover.Trigger>
+      </Dialog.Trigger>
       <Portal>
-        <Popover.Positioner>
-          <Popover.Content>
-            <Popover.Header><Popover.Title>Settings</Popover.Title></Popover.Header>
-            <Popover.Body>
-              <Stack gap="4">
-                <Field.Root>
-                  <Field.Label htmlFor="theme-preference">Appearance</Field.Label>
-                  <NativeSelect.Root>
-                    <NativeSelect.Field id="theme-preference" value={theme} onChange={(event) => {
-                      const value = event.target.value;
-                      if (value === 'system' || value === 'light' || value === 'dark') onThemeChange(value);
-                    }}>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content className="settings-window">
+            <Dialog.Header className="settings-header">
+              <Dialog.Title>Settings</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body className="settings-body">
+              <section className="settings-card" aria-labelledby="appearance-heading">
+                <header className="settings-card-header">
+                  <Heading id="appearance-heading" as="h2" size="md">Appearance</Heading>
+                </header>
+                <Field.Root className="settings-row">
+                  <div>
+                    <Field.Label htmlFor="theme-preference">Theme</Field.Label>
+                    <Text id="theme-description" className="settings-description">
+                      Follow your device or choose light or dark.
+                    </Text>
+                  </div>
+                  <NativeSelect.Root className="settings-theme" size="sm">
+                    <NativeSelect.Field
+                      id="theme-preference"
+                      aria-describedby="theme-description"
+                      value={theme}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        if (value === 'system' || value === 'light' || value === 'dark') onThemeChange(value);
+                      }}
+                    >
                       <option value="system">System</option>
                       <option value="light">Light</option>
                       <option value="dark">Dark</option>
@@ -34,12 +52,17 @@ export function Settings({ theme, onThemeChange }: SettingsProps) {
                     <NativeSelect.Indicator />
                   </NativeSelect.Root>
                 </Field.Root>
-                <Button variant="outline" onClick={exportBackup}>Export JSON</Button>
-              </Stack>
-            </Popover.Body>
-          </Popover.Content>
-        </Popover.Positioner>
+              </section>
+              <BackupActions />
+            </Dialog.Body>
+            <Dialog.Footer className="settings-footer">
+              <Dialog.CloseTrigger asChild>
+                <Button size="sm">Done</Button>
+              </Dialog.CloseTrigger>
+            </Dialog.Footer>
+          </Dialog.Content>
+        </Dialog.Positioner>
       </Portal>
-    </Popover.Root>
+    </Dialog.Root>
   );
 }
