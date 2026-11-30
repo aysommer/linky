@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 import type { Person, RelationshipDetails } from './relationships';
 
@@ -9,16 +10,24 @@ type RelationshipState = {
   removePerson: (id: string) => void;
 };
 
-export const useRelationshipStore = create<RelationshipState>((set) => ({
-  people: [],
-  addPerson: (details) => {
-    const person = { ...details, id: crypto.randomUUID() };
-    set((state) => ({ people: [...state.people, person] }));
-  },
-  updatePerson: (id, details) => set((state) => ({
-    people: state.people.map((person) => person.id === id ? { ...details, id } : person),
-  })),
-  removePerson: (id) => set((state) => ({
-    people: state.people.filter((person) => person.id !== id),
-  })),
-}));
+export const useRelationshipStore = create<RelationshipState>()(
+  persist(
+    (set) => ({
+      people: [],
+      addPerson: (details) => {
+        const person = { ...details, id: crypto.randomUUID() };
+        set((state) => ({ people: [...state.people, person] }));
+      },
+      updatePerson: (id, details) => set((state) => ({
+        people: state.people.map((person) => person.id === id ? { ...details, id } : person),
+      })),
+      removePerson: (id) => set((state) => ({
+        people: state.people.filter((person) => person.id !== id),
+      })),
+    }),
+    {
+      name: 'linky-relationships',
+      partialize: ({ people }) => ({ people }),
+    },
+  ),
+);
