@@ -1,8 +1,6 @@
-import { Heading, Portal, Text } from '@chakra-ui/react';
-
 import { Button } from '../../controls/button';
 import { Dialog } from '../../controls/dialog';
-import { Field, NativeSelect } from '../../controls/form';
+import '../../controls/form';
 import type { ThemePreference } from '../../types/theme';
 import { BackupActions } from './BackupActions';
 
@@ -15,57 +13,51 @@ type SettingsProps = {
 
 export function Settings({ theme, onThemeChange }: SettingsProps) {
   return (
-    <Dialog.Root placement="center" scrollBehavior="inside" lazyMount unmountOnExit>
-      <Dialog.Trigger asChild>
-        <Button size="sm" variant="outline">Settings</Button>
-      </Dialog.Trigger>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content className="settings-window">
-            <Dialog.Header className="settings-header">
-              <Dialog.Title>Settings</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body className="settings-body">
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button />}>Settings</Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="dialog-backdrop" />
+        <Dialog.Viewport className="dialog-viewport">
+          <Dialog.Popup className="dialog-popup settings-window">
+            <header className="dialog-header settings-header">
+              <Dialog.Title className="dialog-title">Settings</Dialog.Title>
+            </header>
+            <div className="dialog-body settings-body">
               <section className="settings-card" aria-labelledby="appearance-heading">
                 <header className="settings-card-header">
-                  <Heading id="appearance-heading" as="h2" size="md">Appearance</Heading>
+                  <h2 id="appearance-heading">Appearance</h2>
                 </header>
-                <Field.Root className="settings-row">
+                <div className="settings-row">
                   <div>
-                    <Field.Label htmlFor="theme-preference">Theme</Field.Label>
-                    <Text id="theme-description" className="settings-description">
+                    <label className="form-label" htmlFor="theme-preference">Theme</label>
+                    <p id="theme-description" className="settings-description">
                       Follow your device or choose light or dark.
-                    </Text>
+                    </p>
                   </div>
-                  <NativeSelect.Root className="settings-theme" size="sm">
-                    <NativeSelect.Field
-                      id="theme-preference"
-                      aria-describedby="theme-description"
-                      value={theme}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        if (value === 'system' || value === 'light' || value === 'dark') onThemeChange(value);
-                      }}
-                    >
-                      <option value="system">System</option>
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
-                    </NativeSelect.Field>
-                    <NativeSelect.Indicator />
-                  </NativeSelect.Root>
-                </Field.Root>
+                  <select
+                    className="form-input form-select settings-theme"
+                    id="theme-preference"
+                    aria-describedby="theme-description"
+                    value={theme}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === 'system' || value === 'light' || value === 'dark') onThemeChange(value);
+                    }}
+                  >
+                    <option value="system">System</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </div>
               </section>
               <BackupActions />
-            </Dialog.Body>
-            <Dialog.Footer className="settings-footer">
-              <Dialog.CloseTrigger asChild>
-                <Button size="sm">Done</Button>
-              </Dialog.CloseTrigger>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
+            </div>
+            <footer className="dialog-footer">
+              <Dialog.Close render={<Button variant="primary" />}>Done</Dialog.Close>
+            </footer>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
     </Dialog.Root>
   );
 }

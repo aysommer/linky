@@ -103,7 +103,7 @@ Run `npm test` and `npm run build` before submitting. For UI changes, check the
 graph and dialogs at desktop and mobile widths, in both system themes, and
 with keyboard navigation.
 
-Linky uses React, TypeScript, Vite, Chakra UI, Zustand, React Flow, and Workbox
+Linky uses React, TypeScript, Vite, Base UI, Zustand, React Flow, and Workbox
 through Vite PWA.
 
 ## License

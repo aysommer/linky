@@ -17,7 +17,7 @@
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--app-border);
   border-inline-start: 4px solid var(--relationship-accent);
-  border-radius: 0.65rem;
+  border-radius: 0.5rem;
   background: var(--app-surface);
   color: var(--app-ink);
   text-align: start;
@@ -31,7 +31,7 @@ button.relationship-card {
 }
 
 button.relationship-card:hover {
-  background: var(--app-page);
+  background: var(--app-hover);
 }
 
 .relationship-card-me {
@@ -58,4 +58,34 @@ button.relationship-card:hover {
 .relationship-category,
 .relationship-kinship {
   font-size: 0.875rem;
+}
+
+.relationship-menu-positioner {
+  z-index: 10;
+}
+
+.relationship-menu {
+  min-width: 9rem;
+  padding: 0.25rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.relationship-menu-item {
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.25rem;
+  color: var(--app-ink);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.relationship-menu-item[data-highlighted] {
+  outline: none;
+  background: var(--app-hover);
+}
+
+.relationship-menu-delete {
+  color: var(--app-danger);
 }

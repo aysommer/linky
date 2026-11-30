@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
+import { Radio } from '@base-ui/react/radio';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 
-import { Button, ButtonGroup } from '../controls/button';
+import { Button } from '../controls/button';
 import { useRelationshipStore } from '../data/relationship-store';
 import { RelationshipActionContext, RelationshipCard } from '../features/graph/RelationshipCard';
 import { createFamilyGraph, createRelationshipGraph } from '../features/graph/relationship-graph';
@@ -91,22 +92,18 @@ export function App() {
   }
 
   return (
-    <Box className="app-shell">
-      <Flex as="header" className="app-header" align="center" justify="space-between" wrap="wrap" gap="3">
-        <Heading as="h1" size="xl" letterSpacing="-0.045em">Linky</Heading>
-        <Flex gap="2" wrap="wrap" align="center">
-          <Settings theme={theme} onThemeChange={changeTheme} />
-        </Flex>
-      </Flex>
-      <Box as="main" className="app-main">
-        <Flex align="center" justify="space-between" wrap="wrap" gap="3">
-          <ButtonGroup attached size="sm" variant="outline" role="group" aria-label="Add a relationship">
+    <div className="app-shell">
+      <header className="app-header">
+        <h1 className="app-name">Linky</h1>
+        <Settings theme={theme} onThemeChange={changeTheme} />
+      </header>
+      <main className="app-main">
+        <div className="app-toolbar">
+          <div className="add-actions" role="group" aria-label="Add a relationship">
             {categories.map((category, index) => (
               <Button
                 key={category}
                 ref={index === 0 ? firstAction : undefined}
-                rounded="full"
-                px="3"
                 onClick={(event) => {
                   editorTrigger.current = event.currentTarget;
                   setEditor({ category });
@@ -116,27 +113,25 @@ export function App() {
                 Add {RELATIONSHIP_LABELS[category]}
               </Button>
             ))}
-          </ButtonGroup>
-          <SegmentGroup.Root
+          </div>
+          <RadioGroup
             aria-label="Relationship layer"
             className="layer-switch"
-            size="sm"
             value={layer}
-            onValueChange={({ value }) => {
+            onValueChange={(value) => {
               if (value === 'family' || value === 'social') setLayer(value);
             }}
           >
             {LAYERS.map(({ value, label }) => (
-              <SegmentGroup.Item key={value} value={value}>
+              <Radio.Root className="layer-option" key={value} value={value}>
                 <span className="layer-switch-check" aria-hidden="true">✓</span>
-                <SegmentGroup.ItemText>{label}</SegmentGroup.ItemText>
-                <SegmentGroup.ItemHiddenInput />
-              </SegmentGroup.Item>
+                <span>{label}</span>
+              </Radio.Root>
             ))}
-          </SegmentGroup.Root>
-        </Flex>
-        <Box as="section" className="graph-canvas" aria-label="Relationship graph">
-          <Box className="graph-viewport">
+          </RadioGroup>
+        </div>
+        <section className="graph-canvas" aria-label="Relationship graph">
+          <div className="graph-viewport">
             <RelationshipActionContext.Provider value={openRelationship}>
               <ReactFlow
                 aria-label="Relationship graph"
@@ -160,9 +155,9 @@ export function App() {
                 <Controls showInteractive={false} />
               </ReactFlow>
             </RelationshipActionContext.Provider>
-          </Box>
-        </Box>
-      </Box>
+          </div>
+        </section>
+      </main>
       {editor && ('person' in editor && editor.action === 'delete' ? (
         <DeleteRelationshipDialog
           person={editor.person}
@@ -181,6 +176,6 @@ export function App() {
           onSave={saveRelationship}
         />
       ))}
-    </Box>
+    </div>
   );
 }

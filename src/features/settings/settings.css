@@ -1,36 +1,21 @@
 .settings-window {
-  width: min(42rem, calc(100vw - 2rem));
-  max-width: none;
-  border: 1px solid var(--app-border);
-  border-radius: 0.875rem;
-  background: var(--app-surface);
-  color: var(--app-ink);
-}
-
-.settings-header,
-.settings-footer {
-  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  width: min(100%, 42rem);
 }
 
 .settings-header {
   border-bottom: 1px solid var(--app-border);
 }
 
-.settings-footer {
-  border-top: 1px solid var(--app-border);
-}
-
 .settings-body {
   display: grid;
   gap: 1rem;
-  padding: clamp(1rem, 3vw, 1.5rem);
   background: var(--app-page);
 }
 
 .settings-card {
   min-width: 0;
   border: 1px solid var(--app-border);
-  border-radius: 0.625rem;
+  border-radius: 0.5rem;
   background: var(--app-surface);
 }
 
@@ -44,9 +29,15 @@
   border-bottom: 1px solid var(--app-border);
 }
 
+.settings-card-header h2,
+.settings-row h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .settings-row {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -67,16 +58,31 @@
 }
 
 .settings-description {
-  margin-top: 0.25rem;
-  color: var(--chakra-colors-fg-muted);
+  margin: 0.25rem 0 0;
+  color: var(--app-muted);
   font-size: 0.875rem;
 }
 
 .settings-import {
   display: grid;
   gap: 0.75rem;
+  border-radius: 0 0 0.5rem 0.5rem;
   background: var(--app-page);
-  border-radius: 0 0 0.625rem 0.625rem;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
+
+.settings-import p {
+  margin: 0;
+}
+
+.settings-import [role='alert'] {
+  color: var(--app-danger);
+}
+
+.settings-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }

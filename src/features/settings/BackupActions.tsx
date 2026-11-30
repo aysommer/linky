@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { Flex, Heading, Text } from '@chakra-ui/react';
 
 import { Button } from '../../controls/button';
 import { parseBackup, serializeBackup } from '../../data/relationship-backup';
@@ -64,21 +63,21 @@ export function BackupActions() {
   return (
     <section className="settings-card" aria-labelledby="backup-heading">
       <header className="settings-card-header">
-        <Heading id="backup-heading" as="h2" size="md">Backup &amp; restore</Heading>
+        <h2 id="backup-heading">Backup &amp; restore</h2>
       </header>
       <div className="settings-row">
         <div>
-          <Heading as="h3" size="sm">Export backup</Heading>
-          <Text className="settings-description">Download all relationships as a JSON file.</Text>
+          <h3>Export backup</h3>
+          <p className="settings-description">Download all relationships as a JSON file.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={exportBackup}>Export JSON</Button>
+        <Button variant="outline" onClick={exportBackup}>Export JSON</Button>
       </div>
       <div className="settings-row">
         <div>
-          <Heading as="h3" size="sm">Restore backup</Heading>
-          <Text className="settings-description">Replace the current graph with a Linky JSON backup.</Text>
+          <h3>Restore backup</h3>
+          <p className="settings-description">Replace the current graph with a Linky JSON backup.</p>
         </div>
-        <Button ref={importButton} variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+        <Button ref={importButton} variant="outline" onClick={() => fileInput.current?.click()}>
           Import JSON
         </Button>
         <input
@@ -95,24 +94,24 @@ export function BackupActions() {
       </div>
       {backup && (
         <div className="settings-import">
-          {backup.kind === 'error' && <Text role="alert">{backup.message}</Text>}
-          {backup.kind === 'reading' && <Text role="status">Reading backup...</Text>}
-          {backup.kind === 'imported' && <Text role="status">Imported {relationshipCount(backup.count)}.</Text>}
+          {backup.kind === 'error' && <p role="alert">{backup.message}</p>}
+          {backup.kind === 'reading' && <p role="status">Reading backup...</p>}
+          {backup.kind === 'imported' && <p role="status">Imported {relationshipCount(backup.count)}.</p>}
           {backup.kind === 'ready' && (
             <>
-              <Text role="status">
+              <p role="status">
                 <strong>{backup.name}</strong> contains {relationshipCount(backup.people.length)}.
                 Replacing the graph will remove all current relationships.
-              </Text>
-              <Flex gap="2" wrap="wrap" justify="flex-end">
-                <Button variant="outline" size="sm" onClick={() => {
+              </p>
+              <div className="settings-import-actions">
+                <Button variant="outline" onClick={() => {
                   setBackup(null);
                   importButton.current?.focus();
                 }}>Cancel</Button>
-                <Button colorPalette="red" size="sm" onClick={() => importBackup(backup.people)}>
+                <Button variant="danger" onClick={() => importBackup(backup.people)}>
                   Replace graph
                 </Button>
-              </Flex>
+              </div>
             </>
           )}
         </div>
