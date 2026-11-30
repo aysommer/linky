@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, ButtonGroup, Flex, Heading, SegmentGroup } from '@chakra-ui/react';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
@@ -6,14 +6,14 @@ import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 import { Settings } from './Settings';
 import { applySystemTheme, readThemePreference, saveThemePreference } from './system-theme';
 import type { ThemePreference } from './system-theme';
-import { RelationshipCard } from './RelationshipCard';
-import { RelationshipDialog } from './RelationshipDialog';
-import type { Editor } from './RelationshipDialog';
+import { RelationshipActionContext, RelationshipCard } from './RelationshipCard';
+import { DeleteRelationshipDialog, RelationshipDialog } from './RelationshipDialog';
+import type { Editor, RelationshipAction } from './RelationshipDialog';
 import { createRelationshipGraph } from './relationship-graph';
 import type { RelationshipNode } from './relationship-graph';
 import { useRelationshipStore } from './relationship-store';
 import { layerForCategory, RELATIONSHIP_LABELS } from './relationships';
-import type { RelationshipCategory, RelationshipDetails, RelationshipLayer } from './relationships';
+import type { Person, RelationshipCategory, RelationshipDetails, RelationshipLayer } from './relationships';
 
 import './app.css';
 import './relationship-graph.css';
@@ -58,6 +58,11 @@ export function App() {
     saveThemePreference(preference);
     setTheme(preference);
   }
+
+  const openRelationship = useCallback((person: Person, action: RelationshipAction, trigger: HTMLButtonElement) => {
+    editorTrigger.current = trigger;
+    setEditor({ person, action });
+  }, []);
 
   function getFinalFocus() {
     return editorTrigger.current?.isConnected ? editorTrigger.current : firstAction.current;
@@ -130,37 +135,41 @@ export function App() {
         </Flex>
         <Box as="section" className="graph-canvas" aria-label="Relationship graph">
           <Box className="graph-viewport">
-            <ReactFlow
-              aria-label="Relationship graph"
-              key={layer}
-              colorMode={resolvedTheme}
-              edges={edges}
-              edgesFocusable={false}
-              elementsSelectable={false}
-              fitView
-              fitViewOptions={FIT_OPTIONS}
-              minZoom={0.05}
-              nodeOrigin={NODE_ORIGIN}
-              nodeTypes={NODE_TYPES}
-              nodes={nodes}
-              nodesConnectable={false}
-              nodesDraggable={false}
-              nodesFocusable={false}
-              onInit={(instance) => { graph.current = instance; }}
-              onNodeClick={(event, { data: { person } }) => {
-                if (person && event.target instanceof Element) {
-                  editorTrigger.current = event.target.closest('button');
-                  setEditor({ person });
-                }
-              }}
-            >
-              <Background gap={24} size={1.2} />
-              <Controls showInteractive={false} />
-            </ReactFlow>
+            <RelationshipActionContext.Provider value={openRelationship}>
+              <ReactFlow
+                aria-label="Relationship graph"
+                key={layer}
+                colorMode={resolvedTheme}
+                edges={edges}
+                edgesFocusable={false}
+                elementsSelectable={false}
+                fitView
+                fitViewOptions={FIT_OPTIONS}
+                minZoom={0.05}
+                nodeOrigin={NODE_ORIGIN}
+                nodeTypes={NODE_TYPES}
+                nodes={nodes}
+                nodesConnectable={false}
+                nodesDraggable={false}
+                nodesFocusable={false}
+                onInit={(instance) => { graph.current = instance; }}
+              >
+                <Background gap={24} size={1.2} />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            </RelationshipActionContext.Provider>
           </Box>
         </Box>
       </Box>
-      {editor && (
+      {editor && ('person' in editor && editor.action === 'delete' ? (
+        <DeleteRelationshipDialog
+          person={editor.person}
+          open
+          finalFocus={getFinalFocus}
+          onClose={closeEditor}
+          onRemove={deleteRelationship}
+        />
+      ) : (
         <RelationshipDialog
           editor={editor}
           people={people}
@@ -169,7 +178,7 @@ export function App() {
           onRemove={deleteRelationship}
           onSave={saveRelationship}
         />
-      )}
+      ))}
     </Box>
   );
 }

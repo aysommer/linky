@@ -5,7 +5,9 @@ import { Button, Dialog, Field, Input, NativeSelect, Portal, Stack } from '@chak
 import { isKinshipType, isMeetingYear, KINSHIP_TYPES, occupiedParent, RELATIONSHIP_LABELS } from './relationships';
 import type { Person, RelationshipCategory, RelationshipDetails } from './relationships';
 
-export type Editor = { category: RelationshipCategory } | { person: Person };
+export type Editor = { category: RelationshipCategory } | { person: Person; action: RelationshipAction };
+
+export type RelationshipAction = 'edit' | 'delete';
 
 type RelationshipDialogProps = {
   editor: Editor;
@@ -34,7 +36,6 @@ export function RelationshipDialog({
   const parentTaken = occupiedParent(people, kinship, person?.id);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
-  const cancelRemoval = useRef<HTMLButtonElement>(null);
   const removeTrigger = useRef<HTMLButtonElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -134,36 +135,61 @@ export function RelationshipDialog({
                 <Button form="relationship-form" type="submit" disabled={!name.trim() || yearInvalid || (category === 'relative' && (!kinship || parentTaken))}>Save</Button>
               </Dialog.Footer>
               {person && (
-                <Dialog.Root
+                <DeleteRelationshipDialog
+                  person={person}
                   open={confirmRemoval}
-                  role="alertdialog"
-                  placement="center"
-                  size="sm"
-                  initialFocusEl={() => cancelRemoval.current}
-                  finalFocusEl={() => removeTrigger.current}
-                  onOpenChange={({ open }) => setConfirmRemoval(open)}
-                >
-                  <Portal>
-                    <Dialog.Backdrop />
-                    <Dialog.Positioner>
-                      <Dialog.Content>
-                        <Dialog.Header><Dialog.Title>Delete relationship?</Dialog.Title></Dialog.Header>
-                        <Dialog.Body>
-                          <Dialog.Description>Remove {person.displayName} and their connection from the graph?</Dialog.Description>
-                        </Dialog.Body>
-                        <Dialog.Footer>
-                          <Button ref={cancelRemoval} variant="outline" onClick={() => setConfirmRemoval(false)}>Cancel</Button>
-                          <Button colorPalette="red" onClick={() => onRemove(person.id)}>Delete</Button>
-                        </Dialog.Footer>
-                      </Dialog.Content>
-                    </Dialog.Positioner>
-                  </Portal>
-                </Dialog.Root>
+                  onClose={() => setConfirmRemoval(false)}
+                  onRemove={onRemove}
+                  finalFocus={() => removeTrigger.current}
+                />
               )}
             </Dialog.Content>
           </Dialog.Positioner>
         </Portal>
       </Dialog.Root>
     </>
+  );
+}
+
+type DeleteRelationshipDialogProps = {
+  person: Person;
+  open: boolean;
+  onClose: () => void;
+  onRemove: (id: string) => void;
+  finalFocus: () => HTMLElement | null;
+};
+
+export function DeleteRelationshipDialog({
+  person, open, onClose, onRemove, finalFocus,
+}: DeleteRelationshipDialogProps) {
+  const cancel = useRef<HTMLButtonElement>(null);
+
+  return (
+    <Dialog.Root
+      open={open}
+      role="alertdialog"
+      placement="center"
+      size="sm"
+      lazyMount
+      initialFocusEl={() => cancel.current}
+      finalFocusEl={finalFocus}
+      onOpenChange={({ open: nextOpen }) => { if (!nextOpen) onClose(); }}
+    >
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content>
+            <Dialog.Header><Dialog.Title>Delete relationship?</Dialog.Title></Dialog.Header>
+            <Dialog.Body>
+              <Dialog.Description>Remove {person.displayName} and their connection from the graph?</Dialog.Description>
+            </Dialog.Body>
+            <Dialog.Footer>
+              <Button ref={cancel} variant="outline" onClick={onClose}>Cancel</Button>
+              <Button colorPalette="red" onClick={() => onRemove(person.id)}>Delete</Button>
+            </Dialog.Footer>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
   );
 }

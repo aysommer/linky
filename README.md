@@ -34,8 +34,9 @@ origin for deployment. Preview on localhost supports PWA testing.
 2. Enter a display name and choose a relationship type for relatives. The Father
    and Mother types can each be assigned once. Friends and acquaintances can
    have an optional four-digit meeting year.
-3. Select a person on the graph to edit their name or category. Choose **Delete**
-   and confirm to remove both their card and its connection.
+3. Select a person to edit their details, or right-click their card to open
+   the **Edit** and **Delete** menu. Confirm deletion to remove the card and
+   its connection.
 4. Drag the canvas to pan. Use the graph controls to zoom or fit the graph.
    You can also use Tab to reach toolbar actions and person cards, then press
    Enter or Space to activate them.

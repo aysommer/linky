@@ -1,10 +1,25 @@
+import { createContext, useContext, useRef } from 'react';
+import { Menu, Portal } from '@chakra-ui/react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 
+import type { RelationshipAction } from './RelationshipDialog';
 import type { RelationshipNode } from './relationship-graph';
 import { RELATIONSHIP_LABELS } from './relationships';
+import type { Person } from './relationships';
+
+type OpenRelationship = (person: Person, action: RelationshipAction, trigger: HTMLButtonElement) => void;
+
+export const RelationshipActionContext = createContext<OpenRelationship | null>(null);
 
 export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNode>) {
+  const openRelationship = useContext(RelationshipActionContext);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  function open(action: RelationshipAction) {
+    if (person && trigger.current) openRelationship?.(person, action, trigger.current);
+  }
+
   return (
     <>
       <Handle
@@ -14,14 +29,41 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
         type={person ? 'target' : 'source'}
       />
       {person ? (
-        <button className="relationship-card nopan" data-category={person.category} type="button">
-          <span className="relationship-name">{person.displayName}</span>
-          <span className="relationship-category">{RELATIONSHIP_LABELS[person.category]}</span>
-          {(person.kinshipType || person.kinshipLabel) && (
-            <span className="relationship-kinship">{person.kinshipType ?? person.kinshipLabel}</span>
-          )}
-          {person.meetingYear && <span className="relationship-kinship">Met in {person.meetingYear}</span>}
-        </button>
+        <Menu.Root
+          aria-label="Relationship actions"
+          lazyMount
+          unmountOnExit
+          onSelect={({ value }) => {
+            if (value === 'edit' || value === 'delete') open(value);
+          }}
+        >
+          <Menu.ContextTrigger asChild>
+            <button
+              ref={trigger}
+              className="relationship-card nopan"
+              data-category={person.category}
+              type="button"
+              onClick={(event) => {
+                if (event.currentTarget.dataset.state !== 'open') open('edit');
+              }}
+            >
+              <span className="relationship-name">{person.displayName}</span>
+              <span className="relationship-category">{RELATIONSHIP_LABELS[person.category]}</span>
+              {(person.kinshipType || person.kinshipLabel) && (
+                <span className="relationship-kinship">{person.kinshipType ?? person.kinshipLabel}</span>
+              )}
+              {person.meetingYear && <span className="relationship-kinship">Met in {person.meetingYear}</span>}
+            </button>
+          </Menu.ContextTrigger>
+          <Portal>
+            <Menu.Positioner>
+              <Menu.Content>
+                <Menu.Item value="edit">Edit</Menu.Item>
+                <Menu.Item value="delete" color="fg.error">Delete</Menu.Item>
+              </Menu.Content>
+            </Menu.Positioner>
+          </Portal>
+        </Menu.Root>
       ) : (
         <div className="relationship-card relationship-card-me">Me</div>
       )}
