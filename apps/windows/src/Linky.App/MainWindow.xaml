@@ -46,7 +46,6 @@
                           HorizontalScrollBarVisibility="Hidden"
                           VerticalScrollBarVisibility="Hidden"
                           ZoomMode="Enabled"
-                          MinZoomFactor="0.05"
                           MaxZoomFactor="3"
                           AutomationProperties.Name="Relationship graph"
                           SizeChanged="ViewportChanged">

@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
     private Point panStart;
     private Point panOffsets;
 
-    public MainWindow() : this([]) { }
+    public MainWindow() : this(Array.Empty<Relationship>()) { }
 
     internal MainWindow(IReadOnlyList<Relationship> people)
     {

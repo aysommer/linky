@@ -17,7 +17,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new MainWindow(
-        [
+        (Relationship[])[
             new("grandmother", "Alice", RelationshipCategory.Relative, KinshipType.Grandmother, LineageViaId: "mother"),
             new("mother", "Emma", RelationshipCategory.Relative, KinshipType.Mother),
             new("father", "James", RelationshipCategory.Relative, KinshipType.Father),
