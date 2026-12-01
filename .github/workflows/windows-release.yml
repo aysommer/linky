@@ -7,9 +7,6 @@ on:
         description: Four-part MSIX version for a test build
         required: true
         default: '1.0.1.0'
-  push:
-    branches:
-      - codex/winui-release-check
 
 permissions:
   contents: read

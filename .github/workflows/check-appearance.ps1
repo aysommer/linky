@@ -25,7 +25,11 @@ function Find-Element($property, [string]$value, [bool]$required = $true) {
     $condition = [System.Windows.Automation.AndCondition]::new($conditions)
     for ($index = 0; $index -lt 40; $index++) {
         $app.Refresh()
-        if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode)." }
+        if ($app.HasExited) {
+            $errorFile = Join-Path ([System.IO.Path]::GetTempPath()) "linky-appearance-error.txt"
+            if (Test-Path $errorFile) { Get-Content $errorFile | Write-Host }
+            throw "Linky exited with code $($app.ExitCode)."
+        }
         $element = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
             [System.Windows.Automation.TreeScope]::Descendants, $condition)
         if ($null -ne $element) { return $element }
@@ -60,12 +64,16 @@ function Russian([string]$key) {
 }
 
 try {
+    Write-Output "Running appearance action 46."
     Invoke-Element (Find-Element $name 'Settings')
+    Write-Output "Running appearance action 38."
     Select-Option 'ThemePreference' 'Dark'
+    Write-Output "Running appearance action 44."
     Select-Option 'LanguagePreference' 'Russian'
     Find-Element $name (Russian 'Appearance') | Out-Null
     Find-Element $name (Russian 'Backup') | Out-Null
     Find-Element $name (Russian 'Updates') | Out-Null
+    Write-Output "Running appearance action 52."
     Invoke-Element (Find-Element $name (Russian 'Done'))
     Find-Element $name (Russian 'AddRelative') | Out-Null
     Find-Element $name (Russian 'Me') | Out-Null

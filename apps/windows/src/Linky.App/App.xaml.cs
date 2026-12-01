@@ -6,7 +6,12 @@ public partial class App : Application
 {
     private Window? window;
 
-    public App() => InitializeComponent();
+    public App()
+    {
+        UnhandledException += (_, args) => File.WriteAllText(
+            Path.Combine(Path.GetTempPath(), "linky-appearance-error.txt"), args.Exception.ToString());
+        InitializeComponent();
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
