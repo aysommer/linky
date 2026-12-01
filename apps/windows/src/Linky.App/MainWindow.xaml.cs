@@ -190,8 +190,9 @@ public sealed partial class MainWindow : Window
             dotViewport = viewport;
         }
 
-        DotsTranslation.X = DotOffset(graphOrigin.X * zoom - GraphScroll.HorizontalOffset, spacing);
-        DotsTranslation.Y = DotOffset(graphOrigin.Y * zoom - GraphScroll.VerticalOffset, spacing);
+        var tileOffset = 0.6 * zoom - spacing / 2;
+        DotsTranslation.X = DotOffset(graphOrigin.X * zoom - GraphScroll.HorizontalOffset + tileOffset, spacing);
+        DotsTranslation.Y = DotOffset(graphOrigin.Y * zoom - GraphScroll.VerticalOffset + tileOffset, spacing);
     }
 
     private static double DotOffset(double position, double spacing) =>
@@ -369,6 +370,8 @@ public sealed partial class MainWindow : Window
         var menu = new MenuFlyout { MenuFlyoutPresenterStyle = Appearance.Resource<Style>("LinkyGraphMenuStyle") };
         var edit = new MenuFlyoutItem { Text = text["Edit"] };
         var delete = new MenuFlyoutItem { Text = text["Delete"], Foreground = GraphDangerColor.Fill };
+        delete.Resources["MenuFlyoutItemForegroundPointerOver"] = GraphDangerColor.Fill;
+        delete.Resources["MenuFlyoutItemForegroundPressed"] = GraphDangerColor.Fill;
         edit.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
         delete.Click += async (_, _) => await DeleteRelationshipAsync(person);
         menu.Items.Add(edit);

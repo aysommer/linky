@@ -83,7 +83,7 @@
                     <ScrollViewer x:Name="GraphScroll"
                                   HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled"
                                   HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
-                                  ZoomMode="Enabled" MinZoomFactor="0.05" MaxZoomFactor="2"
+                                  ZoomMode="Enabled" MinZoomFactor="0.1" MaxZoomFactor="2"
                                   AutomationProperties.Name="Relationship graph"
                                   SizeChanged="ViewportChanged" ViewChanged="ViewChanged">
                         <Canvas x:Name="GraphCanvas" Background="Transparent"
