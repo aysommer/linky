@@ -47,7 +47,7 @@ function Pack-Architecture([string] $Payload, [string] $Architecture, [version] 
 }
 
 try {
-    foreach ($architecture in 'x64', 'arm64') {
+    foreach ($architecture in 'x64') {
         $platform = if ($architecture -eq 'x64') { 'x64' } else { 'ARM64' }
         $payload = Join-Path $scratch $architecture
         & dotnet publish $project --configuration Release -p:Platform=$platform -r "win-$architecture" --self-contained true -o $payload
