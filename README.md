@@ -44,6 +44,8 @@ npm run linky -- install windows --file ./Linky.appinstaller
 See the [Windows release instructions](apps/windows/README.md#prepare-a-release)
 for signed MSIX packages.
 
+A [macOS development build](apps/macos/README.md) is available from source.
+
 ## Run the web app
 
 Install Node.js 24 LTS, then run these commands from the repository root.

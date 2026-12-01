@@ -18,7 +18,7 @@ export function usePwaUpdate() {
   const busy = useRef(false);
 
   useEffect(() => {
-    if (!import.meta.env.PROD || !window.isSecureContext || !('serviceWorker' in navigator)) {
+    if (import.meta.env.MODE === 'macos' || !import.meta.env.PROD || !window.isSecureContext || !('serviceWorker' in navigator)) {
       setStatus('unavailable');
       return;
     }
