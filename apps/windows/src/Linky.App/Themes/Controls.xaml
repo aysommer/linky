@@ -39,16 +39,16 @@
     <Style TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
         <Setter Property="FontFamily" Value="{StaticResource LinkyUIFont}" />
         <Setter Property="FontSize" Value="{StaticResource LinkyBodySize}" />
-        <Setter Property="MinHeight" Value="{StaticResource LinkyControlHeight}" />
-        <Setter Property="Padding" Value="{StaticResource LinkyControlPadding}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     </Style>
 
     <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
         <Setter Property="FontFamily" Value="{StaticResource LinkyUIFont}" />
         <Setter Property="FontSize" Value="{StaticResource LinkyBodySize}" />
-        <Setter Property="MinHeight" Value="{StaticResource LinkyControlHeight}" />
-        <Setter Property="Padding" Value="{StaticResource LinkyControlPadding}" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     </Style>
 
@@ -61,15 +61,6 @@
         <Setter Property="FontFamily" Value="{StaticResource LinkyUIFont}" />
         <Setter Property="FontSize" Value="{StaticResource LinkyBodySize}" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    </Style>
-
-    <Style x:Key="LinkyDialogStyle" TargetType="ContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
-        <Setter Property="FontFamily" Value="{StaticResource LinkyUIFont}" />
-        <Setter Property="FontSize" Value="{StaticResource LinkyBodySize}" />
-        <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
-        <Setter Property="PrimaryButtonStyle" Value="{StaticResource LinkyPrimaryButtonStyle}" />
-        <Setter Property="SecondaryButtonStyle" Value="{StaticResource LinkyButtonStyle}" />
-        <Setter Property="CloseButtonStyle" Value="{StaticResource LinkyButtonStyle}" />
     </Style>
 
     <Style x:Key="LinkyTextStyle" TargetType="TextBlock">

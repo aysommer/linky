@@ -5,7 +5,6 @@
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="Backup" xml:space="preserve"><value>Backup and restore</value></data>
-  <data name="BackupDescription" xml:space="preserve"><value>Download a backup or restore a Linky JSON file.</value></data>
   <data name="Updates" xml:space="preserve"><value>App updates</value></data>
   <data name="InstalledVersion" xml:space="preserve"><value>Version {0}</value></data>
   <data name="CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
@@ -26,7 +25,6 @@
   <data name="ImportJson" xml:space="preserve"><value>Import JSON</value></data>
   <data name="ExportJson" xml:space="preserve"><value>Export JSON</value></data>
   <data name="ReplaceGraph" xml:space="preserve"><value>Replace graph</value></data>
-  <data name="CancelImport" xml:space="preserve"><value>Cancel import</value></data>
   <data name="ConfirmImport" xml:space="preserve"><value>{0} contains {1} relationship(s). Replacing the graph removes all current relationships.</value></data>
   <data name="Restored" xml:space="preserve"><value>Restored relationships: {0}.</value></data>
   <data name="Exported" xml:space="preserve"><value>Backup exported.</value></data>
@@ -65,7 +63,6 @@
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="SavedLabel" xml:space="preserve"><value>{0} (saved label)</value></data>
   <data name="Unassigned" xml:space="preserve"><value>Unassigned</value></data>
-  <data name="ChooseKinship" xml:space="preserve"><value>Choose a relationship type.</value></data>
   <data name="InvalidYear" xml:space="preserve"><value>Enter a four-digit year up to the current year.</value></data>
   <data name="MissingName" xml:space="preserve"><value>Enter a display name.</value></data>
   <data name="DuplicateParent" xml:space="preserve"><value>This parent type is already assigned.</value></data>
@@ -98,4 +95,10 @@
   <data name="Kinship.Stepbrother" xml:space="preserve"><value>Stepbrother</value></data>
   <data name="Kinship.Stepsister" xml:space="preserve"><value>Stepsister</value></data>
   <data name="Kinship.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="ThemeDescription" xml:space="preserve"><value>Follow your device or choose light or dark.</value></data>
+  <data name="ExportBackup" xml:space="preserve"><value>Export backup</value></data>
+  <data name="ExportDescription" xml:space="preserve"><value>Download all relationships as a JSON file.</value></data>
+  <data name="RestoreBackup" xml:space="preserve"><value>Restore backup</value></data>
+  <data name="RestoreDescription" xml:space="preserve"><value>Replace the current graph with a Linky JSON backup.</value></data>
+  <data name="ChooseKinship" xml:space="preserve"><value>Select a relationship type</value></data>
 </root>

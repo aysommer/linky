@@ -8,7 +8,7 @@ using WinRT.Interop;
 
 namespace Linky.App;
 
-internal sealed class SettingsDialog : ContentDialog
+internal sealed class SettingsDialog : LinkyDialog
 {
     private readonly Window owner;
     private readonly RelationshipBook book;
@@ -16,27 +16,32 @@ internal sealed class SettingsDialog : ContentDialog
     private readonly Action<AppPreferences> savePreferences;
     private AppPreferences preferences;
     private bool applying;
-    private readonly ComboBox theme = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly ComboBox language = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox theme = new() { Width = 160 };
+    private readonly ComboBox language = new() { Width = 160 };
     private readonly TextBlock appearanceHeading = Heading();
+    private readonly TextBlock themeLabel = Text("LinkyFieldLabelStyle");
+    private readonly TextBlock themeDescription = Text();
+    private readonly TextBlock languageLabel = Text("LinkyFieldLabelStyle");
     private readonly TextBlock backupHeading = Heading();
-    private readonly TextBlock backupDescription = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock exportHeading = Text("LinkySettingsHeadingStyle");
+    private readonly TextBlock exportDescription = Text();
+    private readonly TextBlock importHeading = Text("LinkySettingsHeadingStyle");
+    private readonly TextBlock importDescription = Text();
     private readonly TextBlock updatesHeading = Heading();
-    private readonly TextBlock installedVersion = new();
-    private readonly TextBlock updateStatus = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock installedVersion = Text();
+    private readonly TextBlock updateStatus = Text();
     private readonly Button checkUpdates = new();
     private readonly Button openUpdate = new() { Visibility = Visibility.Collapsed };
-    private readonly Button replace = new();
+    private readonly Button replace = new() { Style = Appearance.Resource<Style>("LinkyDangerButtonStyle") };
     private readonly Button cancel = new();
     private readonly Button import = new();
     private readonly Button export = new();
-    private readonly InfoBar status = new() { IsClosable = false };
-    private readonly TextBlock confirmationText = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly StackPanel confirmation = new()
-    {
-        Spacing = Appearance.Resource<double>("LinkyInlineGap"),
-        Visibility = Visibility.Collapsed,
-    };
+    private readonly TextBlock status = Text();
+    private readonly TextBlock preferencesStatus = Text("LinkyFormErrorStyle");
+    private readonly TextBlock confirmationText = Text("LinkyTextStyle");
+    private readonly Border importDetails = new() { Style = Appearance.Resource<Style>("LinkySettingsImportStyle") };
+    private readonly Border preferencesDetails = new() { Style = Appearance.Resource<Style>("LinkySettingsRowStyle") };
+    private readonly StackPanel confirmation = new() { Spacing = 12, Visibility = Visibility.Collapsed };
     private IReadOnlyList<Relationship>? pending;
     private bool busy;
     private string? pendingName;
@@ -47,9 +52,9 @@ internal sealed class SettingsDialog : ContentDialog
     public bool GraphReplaced { get; private set; }
 
     public SettingsDialog(Window owner, RelationshipBook book, AppText text, AppPreferences preferences,
-        Action<AppPreferences> savePreferences)
+        Action<AppPreferences> savePreferences) : base(672)
     {
-        Style = Appearance.Resource<Style>("LinkyDialogStyle");
+        CloseButtonStyle = Appearance.Resource<Style>("LinkyPrimaryButtonStyle");
         this.owner = owner;
         this.book = book;
         this.text = text;
@@ -60,59 +65,90 @@ internal sealed class SettingsDialog : ContentDialog
         AutomationProperties.SetAutomationId(theme, "ThemePreference");
         AutomationProperties.SetAutomationId(language, "LanguagePreference");
 
+        confirmationText.TextWrapping = TextWrapping.Wrap;
+        AutomationProperties.SetLiveSetting(confirmationText, AutomationLiveSetting.Polite);
+        AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
+        AutomationProperties.SetLiveSetting(preferencesStatus, AutomationLiveSetting.Assertive);
+        AutomationProperties.SetLiveSetting(updateStatus, AutomationLiveSetting.Polite);
         confirmation.Children.Add(confirmationText);
-        confirmation.Children.Add(Actions(replace, cancel));
+        var confirmationActions = Labels(cancel, replace);
+        confirmationActions.Orientation = Orientation.Horizontal;
+        confirmationActions.HorizontalAlignment = HorizontalAlignment.Right;
+        confirmationActions.Spacing = 8;
+        confirmation.Children.Add(confirmationActions);
+        importDetails.Child = Labels(confirmation, status);
+        preferencesDetails.Child = preferencesStatus;
         import.Click += async (_, _) => await PrepareImportAsync();
         export.Click += async (_, _) => await ExportAsync();
         replace.Click += (_, _) => ReplaceGraph();
-        cancel.Click += (_, _) => ClearImport();
+        cancel.Click += (_, _) =>
+        {
+            ClearImport();
+            import.Focus(FocusState.Programmatic);
+        };
         checkUpdates.Click += async (_, _) => await CheckUpdatesAsync();
         openUpdate.Click += async (_, _) => await OpenUpdateAsync();
         theme.SelectionChanged += (_, _) => ChangePreferences();
         language.SelectionChanged += (_, _) => ChangePreferences();
 
-        Content = new ScrollViewer
+        var cards = new StackPanel
         {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = new StackPanel
+            Padding = new Thickness(20),
+            Spacing = 16,
+            Children =
             {
-                Spacing = Appearance.Resource<double>("LinkySectionGap"),
-                Children =
-                {
-                    Section(appearanceHeading, theme, language),
-                    Section(backupHeading, backupDescription, Actions(import, export), confirmation, status),
-                    Section(updatesHeading, installedVersion, updateStatus, Actions(checkUpdates, openUpdate)),
-                },
+                Section(appearanceHeading,
+                    Row(Labels(themeLabel, themeDescription), theme),
+                    Row(languageLabel, language), preferencesDetails),
+                Section(updatesHeading,
+                    Row(Labels(installedVersion, updateStatus), new Grid { Children = { checkUpdates, openUpdate } })),
+                Section(backupHeading,
+                    Row(Labels(exportHeading, exportDescription), export),
+                    Row(Labels(importHeading, importDescription), import), importDetails),
             },
         };
+        var body = new Border { Style = Appearance.Resource<Style>("LinkySettingsImportStyle"), Child = cards };
+        body.Padding = new Thickness(0);
+        body.CornerRadius = new CornerRadius(0);
+        Content = body;
         checkUpdates.IsEnabled = WindowsDistribution.CanCheckUpdates;
         updateKey = checkUpdates.IsEnabled ? null : "UpdateUnavailable";
         ApplyAppearance();
     }
 
-    private static TextBlock Heading() => new()
-    {
-        Style = Appearance.Resource<Style>("LinkySectionTitleStyle"),
-    };
+    private static TextBlock Text(string style = "LinkyDescriptionStyle") =>
+        new() { Style = Appearance.Resource<Style>(style) };
 
-    private static StackPanel Actions(params Button[] buttons)
+    private static TextBlock Heading()
     {
-        var actions = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = Appearance.Resource<double>("LinkyInlineGap"),
-        };
-        foreach (var button in buttons)
-            actions.Children.Add(button);
-        return actions;
+        var heading = Text("LinkySettingsHeadingStyle");
+        AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
+        return heading;
     }
 
-    private static StackPanel Section(params UIElement[] elements)
+    private static StackPanel Labels(params UIElement[] elements)
     {
-        var section = new StackPanel { Spacing = Appearance.Resource<double>("LinkyInlineGap") };
+        var panel = new StackPanel { Spacing = 4 };
         foreach (var element in elements)
-            section.Children.Add(element);
-        return section;
+            panel.Children.Add(element);
+        return panel;
+    }
+
+    private static Border Row(UIElement labels, UIElement action) => new()
+    {
+        Style = Appearance.Resource<Style>("LinkySettingsRowStyle"),
+        Child = new SettingsRow(labels, action),
+    };
+
+    private static Border Section(TextBlock heading, params Border[] rows)
+    {
+        var section = new StackPanel
+        {
+            Children = { new Border { Padding = new Thickness(16, 14, 16, 14), Child = heading } },
+        };
+        foreach (var row in rows)
+            section.Children.Add(row);
+        return new Border { Style = Appearance.Resource<Style>("LinkySettingsCardStyle"), Child = section };
     }
 
     private void ApplyAppearance()
@@ -123,16 +159,23 @@ internal sealed class SettingsDialog : ContentDialog
         Title = text["Settings"];
         CloseButtonText = text["Done"];
         appearanceHeading.Text = text["Appearance"];
-        theme.Header = text["Theme"];
+        themeLabel.Text = text["Theme"];
+        themeDescription.Text = text["ThemeDescription"];
+        AutomationProperties.SetLabeledBy(theme, themeLabel);
+        AutomationProperties.SetHelpText(theme, themeDescription.Text);
         ResetOptions(theme, (int)preferences.Theme, "System", "Light", "Dark");
-        language.Header = text["Language"];
+        languageLabel.Text = text["Language"];
+        AutomationProperties.SetLabeledBy(language, languageLabel);
         ResetOptions(language, (int)preferences.Language, "English", "Russian");
         backupHeading.Text = text["Backup"];
-        backupDescription.Text = text["BackupDescription"];
+        exportHeading.Text = text["ExportBackup"];
+        exportDescription.Text = text["ExportDescription"];
+        importHeading.Text = text["RestoreBackup"];
+        importDescription.Text = text["RestoreDescription"];
         import.Content = text["ImportJson"];
         export.Content = text["ExportJson"];
         replace.Content = text["ReplaceGraph"];
-        cancel.Content = text["CancelImport"];
+        cancel.Content = text["Cancel"];
         updatesHeading.Text = text["Updates"];
         installedVersion.Text = text.Format("InstalledVersion", WindowsDistribution.Version);
         checkUpdates.Content = text["CheckUpdates"];
@@ -167,20 +210,25 @@ internal sealed class SettingsDialog : ContentDialog
         {
             savePreferences(updated);
             preferences = updated;
+            preferencesStatus.Tag = null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            ShowStatus(InfoBarSeverity.Error, "PreferencesError");
+            preferencesStatus.Tag = "PreferencesError";
         }
         ApplyAppearance();
     }
 
     private void UpdateMessages()
     {
-        if (statusKey is not null)
-            status.Message = text.Format(statusKey, statusValues);
+        status.Text = statusKey is null ? "" : text.Format(statusKey, statusValues);
+        status.Visibility = statusKey is null ? Visibility.Collapsed : Visibility.Visible;
         if (pendingName is not null && pending is not null)
             confirmationText.Text = text.Format("ConfirmImport", pendingName, pending.Count);
+        confirmation.Visibility = pending is null ? Visibility.Collapsed : Visibility.Visible;
+        importDetails.Visibility = pending is null && statusKey is null ? Visibility.Collapsed : Visibility.Visible;
+        preferencesStatus.Text = preferencesStatus.Tag is string preferenceError ? text[preferenceError] : "";
+        preferencesDetails.Visibility = preferencesStatus.Tag is null ? Visibility.Collapsed : Visibility.Visible;
         updateStatus.Text = updateKey is null ? "" : text[updateKey];
         updateStatus.Visibility = updateKey is null ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -190,11 +238,14 @@ internal sealed class SettingsDialog : ContentDialog
         SetBusy(true);
         updateKey = "UpdateChecking";
         openUpdate.Visibility = Visibility.Collapsed;
+        checkUpdates.Visibility = Visibility.Visible;
         UpdateMessages();
         try
         {
             updateKey = await WindowsDistribution.CheckUpdateAsync();
-            openUpdate.Visibility = updateKey == "UpdateAvailable" ? Visibility.Visible : Visibility.Collapsed;
+            var available = updateKey == "UpdateAvailable";
+            openUpdate.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+            checkUpdates.Visibility = available ? Visibility.Collapsed : Visibility.Visible;
             UpdateMessages();
         }
         finally
@@ -224,7 +275,8 @@ internal sealed class SettingsDialog : ContentDialog
     {
         ClearImport();
         SetBusy(true);
-        status.IsOpen = false;
+        statusKey = null;
+        UpdateMessages();
         try
         {
             var picker = new FileOpenPicker();
@@ -238,15 +290,14 @@ internal sealed class SettingsDialog : ContentDialog
             pending = RelationshipBackup.Parse(contents, DateTime.Today.Year);
             pendingName = file.Name;
             UpdateMessages();
-            confirmation.Visibility = Visibility.Visible;
         }
         catch (InvalidDataException)
         {
-            ShowStatus(InfoBarSeverity.Error, "InvalidBackup");
+            ShowStatus(true, "InvalidBackup");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
-            ShowStatus(InfoBarSeverity.Error, "ImportError");
+            ShowStatus(true, "ImportError");
         }
         finally
         {
@@ -257,7 +308,8 @@ internal sealed class SettingsDialog : ContentDialog
     private async Task ExportAsync()
     {
         SetBusy(true);
-        status.IsOpen = false;
+        statusKey = null;
+        UpdateMessages();
         try
         {
             var picker = new FileSavePicker { SuggestedFileName = "linky-backup" };
@@ -268,11 +320,11 @@ internal sealed class SettingsDialog : ContentDialog
                 return;
 
             await FileIO.WriteTextAsync(file, RelationshipBackup.Serialize(book.People));
-            ShowStatus(InfoBarSeverity.Success, "Exported");
+            ShowStatus(false, "Exported");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
-            ShowStatus(InfoBarSeverity.Error, "ExportError");
+            ShowStatus(true, "ExportError");
         }
         finally
         {
@@ -291,11 +343,12 @@ internal sealed class SettingsDialog : ContentDialog
             book.Replace(pending);
             GraphReplaced = true;
             ClearImport();
-            ShowStatus(InfoBarSeverity.Success, "Restored", count);
+            ShowStatus(false, "Restored", count);
+            import.Focus(FocusState.Programmatic);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            ShowStatus(InfoBarSeverity.Error, "SaveError");
+            ShowStatus(true, "SaveError");
         }
     }
 
@@ -303,7 +356,7 @@ internal sealed class SettingsDialog : ContentDialog
     {
         pending = null;
         pendingName = null;
-        confirmation.Visibility = Visibility.Collapsed;
+        UpdateMessages();
     }
 
     private void SetBusy(bool busy)
@@ -315,12 +368,12 @@ internal sealed class SettingsDialog : ContentDialog
         this.busy = busy;
     }
 
-    private void ShowStatus(InfoBarSeverity severity, string key, params object[] values)
+    private void ShowStatus(bool isError, string key, params object[] values)
     {
-        status.Severity = severity;
+        status.Style = Appearance.Resource<Style>(isError ? "LinkyFormErrorStyle" : "LinkyDescriptionStyle");
+        AutomationProperties.SetLiveSetting(status, isError ? AutomationLiveSetting.Assertive : AutomationLiveSetting.Polite);
         statusKey = key;
         statusValues = values;
         UpdateMessages();
-        status.IsOpen = true;
     }
 }
