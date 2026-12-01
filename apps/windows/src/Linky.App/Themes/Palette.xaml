@@ -14,6 +14,8 @@
             <SolidColorBrush x:Key="LinkyFriendBrush" Color="#285CB6" />
             <SolidColorBrush x:Key="LinkyAcquaintanceBrush" Color="#226E59" />
             <SolidColorBrush x:Key="LinkyDangerBrush" Color="#C01C28" />
+            <SolidColorBrush x:Key="LinkyDangerActionBrush" Color="#C01C28" />
+            <SolidColorBrush x:Key="LinkyOnDangerBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="LinkyOutlineBrush" Color="#898989" />
             <SolidColorBrush x:Key="LinkyHoverBrush" Color="#F2F2F2" />
             <SolidColorBrush x:Key="LinkyPressedBrush" Color="#E8E8E8" />
@@ -52,7 +54,7 @@
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="LinkyHoverBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="LinkySurfaceBrush" />
             <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="LinkyDisabledFillBrush" />
-            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LinkyOutlineBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="LinkyInkBrush" />
             <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="LinkyFocusBrush" />
             <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="LinkyBorderBrush" />
@@ -61,12 +63,12 @@
             <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="LinkyPressedBrush" />
             <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="LinkyDisabledFillBrush" />
             <StaticResource x:Key="ComboBoxBackgroundUnfocused" ResourceKey="LinkySurfaceBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LinkyOutlineBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="LinkyInkBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="LinkyInkBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="LinkyFocusBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="LinkyOutlineBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="LinkySurfaceBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="LinkyInkBrush" />
@@ -104,6 +106,8 @@
             <SolidColorBrush x:Key="LinkyFriendBrush" Color="#8AB3FF" />
             <SolidColorBrush x:Key="LinkyAcquaintanceBrush" Color="#72D6BB" />
             <SolidColorBrush x:Key="LinkyDangerBrush" Color="#FF8989" />
+            <SolidColorBrush x:Key="LinkyDangerActionBrush" Color="#FF8989" />
+            <SolidColorBrush x:Key="LinkyOnDangerBrush" Color="#111111" />
             <SolidColorBrush x:Key="LinkyOutlineBrush" Color="#737373" />
             <SolidColorBrush x:Key="LinkyHoverBrush" Color="#202020" />
             <SolidColorBrush x:Key="LinkyPressedBrush" Color="#2C2C2C" />
@@ -142,7 +146,7 @@
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="LinkyHoverBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="LinkySurfaceBrush" />
             <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="LinkyDisabledFillBrush" />
-            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LinkyOutlineBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="LinkyInkBrush" />
             <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="LinkyFocusBrush" />
             <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="LinkyBorderBrush" />
@@ -151,12 +155,12 @@
             <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="LinkyPressedBrush" />
             <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="LinkyDisabledFillBrush" />
             <StaticResource x:Key="ComboBoxBackgroundUnfocused" ResourceKey="LinkySurfaceBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LinkyOutlineBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="LinkyInkBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="LinkyInkBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="LinkyFocusBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="LinkyOutlineBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="LinkySurfaceBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LinkyBorderBrush" />
             <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="LinkyInkBrush" />
@@ -194,6 +198,8 @@
             <SolidColorBrush x:Key="LinkyFriendBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="LinkyAcquaintanceBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="LinkyDangerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LinkyDangerActionBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="LinkyOnDangerBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

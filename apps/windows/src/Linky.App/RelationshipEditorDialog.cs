@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Linky.App;
 
-internal sealed class RelationshipEditorDialog : ContentDialog
+internal sealed class RelationshipEditorDialog : LinkyDialog
 {
     private readonly RelationshipBook book;
     private readonly AppText text;
@@ -17,7 +17,9 @@ internal sealed class RelationshipEditorDialog : ContentDialog
     private readonly ComboBox branch = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox name = new();
     private readonly TextBox year = new() { MaxLength = 4 };
-    private readonly InfoBar error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
+    private readonly TextBlock yearError = ErrorMessage();
+    private readonly TextBlock error = ErrorMessage();
+    private bool restoreDeleteFocus;
 
     private sealed record CategoryOption(RelationshipCategory Value, string Label);
     private sealed record KinshipOption(KinshipType? Value, string? LegacyLabel, string Label);
@@ -27,19 +29,14 @@ internal sealed class RelationshipEditorDialog : ContentDialog
 
     public RelationshipEditorDialog(RelationshipBook book, RelationshipCategory initialCategory, Relationship? original, AppText text)
     {
-        Style = Appearance.Resource<Style>("LinkyDialogStyle");
         this.book = book;
         this.original = original;
         this.text = text;
-        category.Header = text["Category"];
-        kinship.Header = text["Kinship"];
-        branch.Header = text["FamilyBranch"];
-        name.Header = text["DisplayName"];
-        year.Header = text["MeetingYear"];
         relationshipId = original?.Id ?? Guid.NewGuid().ToString();
         Title = original is null ? text[$"Add{initialCategory}"] : text["EditRelationship"];
         PrimaryButtonText = text["Save"];
         CloseButtonText = text["Cancel"];
+        SecondaryButtonText = original is null ? "" : text["Delete"];
         DefaultButton = ContentDialogButton.Primary;
 
         name.Text = original?.DisplayName ?? "";
@@ -57,32 +54,104 @@ internal sealed class RelationshipEditorDialog : ContentDialog
         foreach (var option in categories)
             category.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option });
         category.SelectedIndex = Array.FindIndex(categories, option => option.Value == initialCategory);
-        category.Visibility = original is null ? Visibility.Collapsed : Visibility.Visible;
 
         var kinshipOptions = Enum.GetValues<KinshipType>()
             .Select(value => new KinshipOption(value, null, RelationshipLabels.Kinship(text, value))).ToList();
         if (original is { KinshipType: null, KinshipLabel: { } legacyLabel })
             kinshipOptions.Insert(0, new KinshipOption(null, legacyLabel, text.Format("SavedLabel", legacyLabel)));
+        kinship.PlaceholderText = text["ChooseKinship"];
         foreach (var option in kinshipOptions)
-            kinship.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option });
+        {
+            var occupied = option.Value is { } type && RelationshipRules.IsParentTypeOccupied(book.People, type, original?.Id);
+            kinship.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option, IsEnabled = !occupied });
+        }
         if (original is { KinshipType: not null } or { KinshipLabel: not null })
             kinship.SelectedIndex = kinshipOptions.FindIndex(option => option.Value == original.KinshipType);
 
-        Content = new ScrollViewer
+        var categoryField = Field(text["Category"], category);
+        var kinshipField = Field(text["Kinship"], kinship);
+        var branchField = Field(text["FamilyBranch"], branch);
+        var yearField = Field(text["MeetingYear"], year, yearError);
+        categoryField.Visibility = original is null ? Visibility.Collapsed : Visibility.Visible;
+        Content = new StackPanel
         {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = new StackPanel
-            {
-                Spacing = Appearance.Resource<double>("LinkyFieldGap"),
-                Children = { name, category, kinship, branch, year, error },
-            },
+            Padding = new Thickness(20),
+            Spacing = 16,
+            Children = { Field(text["DisplayName"], name), categoryField, kinshipField, branchField, yearField, error },
         };
 
-        UpdateFields(original?.LineageViaId);
-        category.SelectionChanged += (_, _) => UpdateFields();
-        kinship.SelectionChanged += (_, _) => UpdateFields();
-        Opened += (_, _) => name.Focus(FocusState.Programmatic);
+        void RefreshFields(string? initialBranch = null)
+        {
+            UpdateBranches(initialBranch);
+            var relative = SelectedCategory == RelationshipCategory.Relative;
+            kinshipField.Visibility = relative ? Visibility.Visible : Visibility.Collapsed;
+            yearField.Visibility = relative ? Visibility.Collapsed : Visibility.Visible;
+            branchField.Visibility = relative && Math.Abs(RelationshipRules.FamilyGeneration(Draft())) > 1
+                ? Visibility.Visible : Visibility.Collapsed;
+            UpdateValidation();
+        }
+
+        RefreshFields(original?.LineageViaId);
+        category.SelectionChanged += (_, _) => RefreshFields();
+        kinship.SelectionChanged += (_, _) => RefreshFields();
+        name.TextChanged += (_, _) => UpdateValidation();
+        year.TextChanged += (_, _) => UpdateValidation();
+        Opened += (_, _) =>
+        {
+            if (restoreDeleteFocus && GetTemplateChild("SecondaryButton") is Button delete)
+                delete.Focus(FocusState.Programmatic);
+            else
+                name.Focus(FocusState.Programmatic);
+            restoreDeleteFocus = false;
+        };
         PrimaryButtonClick += Save;
+    }
+
+    public void RestoreDeleteFocus() => restoreDeleteFocus = true;
+
+    private static StackPanel Field(string label, Control input, TextBlock? validation = null)
+    {
+        var heading = new TextBlock { Text = label, Style = Appearance.Resource<Style>("LinkyFieldLabelStyle") };
+        AutomationProperties.SetLabeledBy(input, heading);
+        var field = new StackPanel { Spacing = 6, Children = { heading, input } };
+        if (validation is not null)
+            field.Children.Add(validation);
+        return field;
+    }
+
+    private static TextBlock ErrorMessage()
+    {
+        var message = new TextBlock
+        {
+            Style = Appearance.Resource<Style>("LinkyFormErrorStyle"),
+            Visibility = Visibility.Collapsed,
+        };
+        AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Assertive);
+        return message;
+    }
+
+    private bool TryReadYear(out int? meetingYear)
+    {
+        meetingYear = null;
+        if (SelectedCategory == RelationshipCategory.Relative || year.Text.Length == 0)
+            return true;
+        if (year.Text.Length != 4 ||
+            !int.TryParse(year.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ||
+            !RelationshipRules.IsMeetingYear(value, DateTime.Today.Year))
+            return false;
+        meetingYear = value;
+        return true;
+    }
+
+    private void UpdateValidation()
+    {
+        var yearValid = TryReadYear(out _);
+        yearError.Text = yearValid ? "" : text["InvalidYear"];
+        yearError.Visibility = yearValid ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetHelpText(year, yearError.Text);
+        IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(name.Text) && yearValid &&
+            (SelectedCategory != RelationshipCategory.Relative || kinship.SelectedItem is ComboBoxItem { IsEnabled: true });
+        error.Visibility = Visibility.Collapsed;
     }
 
     private RelationshipCategory SelectedCategory =>
@@ -100,20 +169,14 @@ internal sealed class RelationshipEditorDialog : ContentDialog
             : new Relationship(relationshipId, name.Text.Trim(), SelectedCategory, MeetingYear: meetingYear);
     }
 
-    private void UpdateFields(string? initialBranch = null)
+    private void UpdateBranches(string? initialBranch)
     {
         var draft = Draft();
-        var isRelative = draft.Category == RelationshipCategory.Relative;
-        kinship.Visibility = isRelative ? Visibility.Visible : Visibility.Collapsed;
-        year.Visibility = isRelative ? Visibility.Collapsed : Visibility.Visible;
-
         var preferredBranch = initialBranch ?? SelectedOption<BranchOption>(branch)?.Id;
         var options = book.People.Where(person => RelationshipRules.CanLinkFamilyBranch(draft, person))
-            .Select(person => new BranchOption(person.Id, $"{person.DisplayName} ({RelationshipLabels.Kinship(text, person)})"))
+            .Select(person => new BranchOption(person.Id, $"{person.DisplayName} — {RelationshipLabels.Kinship(text, person)}"))
             .Prepend(new BranchOption(null, text["Unassigned"]))
             .ToArray();
-        branch.Visibility = isRelative && Math.Abs(RelationshipRules.FamilyGeneration(draft)) > 1
-            ? Visibility.Visible : Visibility.Collapsed;
         branch.Items.Clear();
         foreach (var option in options)
             branch.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option });
@@ -123,27 +186,10 @@ internal sealed class RelationshipEditorDialog : ContentDialog
 
     private void Save(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        int? meetingYear = null;
-        if (SelectedCategory == RelationshipCategory.Relative)
+        if (!IsPrimaryButtonEnabled || !TryReadYear(out var meetingYear))
         {
-            if (kinship.SelectedItem is null)
-            {
-                Reject(text["ChooseKinship"], args);
-                return;
-            }
-        }
-        else
-        {
-            var input = year.Text.Trim();
-            if (input.Length != 0)
-            {
-                if (input.Length != 4 || !int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
-                {
-                    Reject(text["InvalidYear"], args);
-                    return;
-                }
-                meetingYear = value;
-            }
+            args.Cancel = true;
+            return;
         }
 
         var proposed = Draft(meetingYear, SelectedOption<BranchOption>(branch)?.Id);
@@ -178,7 +224,7 @@ internal sealed class RelationshipEditorDialog : ContentDialog
     private void Reject(string text, ContentDialogButtonClickEventArgs args)
     {
         args.Cancel = true;
-        error.Message = text;
-        error.IsOpen = true;
+        error.Text = text;
+        error.Visibility = Visibility.Visible;
     }
 }

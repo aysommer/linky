@@ -69,7 +69,7 @@ public sealed partial class MainWindow : Window
         try
         {
             var settings = new SettingsDialog(this, book, text, preferences, SavePreferences) { XamlRoot = WindowRoot.XamlRoot };
-            await settings.ShowAsync();
+            await settings.ShowPanelAsync();
             if (settings.GraphReplaced)
             {
                 StorageStatus.IsOpen = false;
@@ -402,7 +402,12 @@ public sealed partial class MainWindow : Window
                 RequestedTheme = preferences.Theme.ToElementTheme(),
                 Language = text.LanguageTag,
             };
-            await editor.ShowAsync();
+            while (await editor.ShowPanelAsync() == ContentDialogResult.Secondary && person is not null)
+            {
+                if (await ConfirmDeleteAsync(person))
+                    return;
+                editor.RestoreDeleteFocus();
+            }
             if (editor.SavedRelationship is { } saved)
             {
                 StorageStatus.IsOpen = false;
@@ -427,31 +432,46 @@ public sealed partial class MainWindow : Window
         dialogOpen = true;
         try
         {
-            var confirmation = new ContentDialog
-            {
-                Style = Appearance.Resource<Style>("LinkyDialogStyle"),
-                XamlRoot = WindowRoot.XamlRoot,
-                RequestedTheme = preferences.Theme.ToElementTheme(),
-                Language = text.LanguageTag,
-                Title = text["ConfirmDelete"],
-                Content = text.Format("DeleteDescription", person.DisplayName),
-                PrimaryButtonText = text["Delete"],
-                CloseButtonText = text["Cancel"],
-                DefaultButton = ContentDialogButton.Close,
-            };
-            if (await confirmation.ShowAsync() == ContentDialogResult.Primary && book.Remove(person.Id))
-            {
-                StorageStatus.IsOpen = false;
-                RenderGraph();
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            ShowStorageError("SaveError");
+            await ConfirmDeleteAsync(person);
         }
         finally
         {
             dialogOpen = false;
+        }
+    }
+
+    private async Task<bool> ConfirmDeleteAsync(Relationship person)
+    {
+        var confirmation = new LinkyDialog
+        {
+            XamlRoot = WindowRoot.XamlRoot,
+            RequestedTheme = preferences.Theme.ToElementTheme(),
+            Language = text.LanguageTag,
+            Title = text["ConfirmDelete"],
+            Content = new TextBlock
+            {
+                Style = Appearance.Resource<Style>("LinkyDescriptionStyle"),
+                Margin = new Thickness(20),
+                Text = text.Format("DeleteDescription", person.DisplayName),
+            },
+            PrimaryButtonText = text["Delete"],
+            PrimaryButtonStyle = Appearance.Resource<Style>("LinkyDangerButtonStyle"),
+            CloseButtonText = text["Cancel"],
+            DefaultButton = ContentDialogButton.Close,
+        };
+        try
+        {
+            if (await confirmation.ShowPanelAsync() != ContentDialogResult.Primary || !book.Remove(person.Id))
+                return false;
+
+            StorageStatus.IsOpen = false;
+            RenderGraph();
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ShowStorageError("SaveError");
+            return false;
         }
     }
 
