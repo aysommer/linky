@@ -18,18 +18,21 @@ if ($UpdateBaseUri.Scheme -ne 'https' -or $UpdateBaseUri.Query -or $UpdateBaseUr
     throw 'The update base URI must be an HTTPS directory without a query string or fragment.'
 }
 
+if ($IncludeUpgradeBaseline -and $Version -le [version]'1.0.0.0') {
+    throw 'The verification build must be newer than 1.0.0.0.'
+}
+
 $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
 $sdk = Get-ChildItem $sdkRoot -Directory |
-    Where-Object { (Test-Path (Join-Path $_.FullName 'x64/makeappx.exe')) -and (Test-Path (Join-Path $_.FullName 'x64/signtool.exe')) -and (Test-Path (Join-Path $_.FullName 'x64/makepri.exe')) } |
+    Where-Object { (Test-Path (Join-Path $_.FullName 'x64/makeappx.exe')) -and
+        (Test-Path (Join-Path $_.FullName 'x64/signtool.exe')) } |
     Sort-Object Name -Descending | Select-Object -First 1
-if (-not $sdk) { throw 'Install the Windows SDK with MakeAppx, MakePri, and SignTool.' }
+if (-not $sdk) { throw 'Install the Windows SDK with MakeAppx and SignTool.' }
 $makeAppx = Join-Path $sdk.FullName 'x64/makeappx.exe'
 $signTool = Join-Path $sdk.FullName 'x64/signtool.exe'
-$makePri = Join-Path $sdk.FullName 'x64/makepri.exe'
-$project = Join-Path $PSScriptRoot '../src/Linky.App/Linky.App.csproj'
 $output = (New-Item $OutputDirectory -ItemType Directory -Force).FullName
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) "linky-msix-$([Guid]::NewGuid().ToString('N'))"
-$packages = New-Item (Join-Path $scratch 'packages') -ItemType Directory -Force
+$source = Join-Path $PSScriptRoot '../src'
 
 function Sign-Package([string] $Path) {
     $signArgs = @('sign', '/fd', 'SHA256', '/sha1', $Certificate.Thumbprint)
@@ -37,88 +40,44 @@ function Sign-Package([string] $Path) {
     & $signTool @signArgs $Path
 }
 
-function Copy-CompiledXaml([string] $Platform, [string] $Architecture, [string] $Payload) {
-    $target = (& dotnet msbuild $project -p:Configuration=Release -p:Platform=$Platform -p:RuntimeIdentifier="win-$Architecture" -getProperty:TargetDir | Select-Object -Last 1).Trim()
-    foreach ($file in Get-ChildItem -LiteralPath $target -Recurse -File |
-        Where-Object Extension -eq '.xbf') {
-        $relative = [IO.Path]::GetRelativePath($target, $file.FullName)
-        $destination = Join-Path $Payload $relative
-        if (-not (Test-Path $destination)) {
-            New-Item (Split-Path $destination) -ItemType Directory -Force | Out-Null
-            Copy-Item $file.FullName -Destination $destination
-        }
+function Build-Architecture([string] $Platform, [version] $PackageVersion, [string] $Destination) {
+    # Give each package its own manifest and build output.
+    $build = New-Item (Join-Path $scratch "$Platform-$PackageVersion") -ItemType Directory
+    foreach ($projectName in 'Linky.App', 'Linky.Core') {
+        $stagedProject = New-Item (Join-Path $build.FullName "apps/windows/src/$projectName") -ItemType Directory -Force
+        Get-ChildItem (Join-Path $source $projectName) -Exclude bin, obj |
+            Copy-Item -Destination $stagedProject.FullName -Recurse
     }
+    Copy-Item (Join-Path $PSScriptRoot '../../../LICENSE') -Destination $build.FullName
 
-    if (-not (Get-ChildItem $Payload -Recurse -Filter 'MainWindow.xbf')) {
-        throw 'The packaged app is missing its compiled MainWindow XAML.'
-    }
-}
-
-function Add-RuntimeManifestExtensions([xml] $Manifest, [string] $Payload) {
-    $assetsPath = Join-Path (Split-Path $project) 'obj/project.assets.json'
-    $assets = Get-Content $assetsPath -Raw | ConvertFrom-Json -AsHashtable
-    $extensions = $Manifest.CreateElement('Extensions', $Manifest.Package.NamespaceURI)
-    foreach ($library in $assets.libraries.Values) {
-        if ($library.type -ne 'package' -or $library.path -notlike 'microsoft.windowsappsdk.*/*') { continue }
-        foreach ($folder in $assets.packageFolders.Keys) {
-            $fragment = Join-Path $folder "$($library.path)/runtimes-framework/package.appxfragment"
-            if (-not (Test-Path $fragment)) { continue }
-            [xml] $sdkManifest = Get-Content $fragment -Raw
-            foreach ($extension in $sdkManifest.Fragment.Extensions.Extension) {
-                if ($extension.Category -ne 'windows.activatableClass.inProcessServer') { continue }
-                if (Test-Path (Join-Path $Payload $extension.InProcessServer.Path)) {
-                    $extensions.AppendChild($Manifest.ImportNode($extension, $true)) | Out-Null
-                }
-            }
-            break
-        }
-    }
-
-    if (-not ($extensions.InnerXml.Contains('ActivatableClassId="Microsoft.UI.Xaml.Application"'))) {
-        throw 'The packaged WinUI runtime requires its Windows App SDK activation entries.'
-    }
-    $Manifest.Package.AppendChild($extensions) | Out-Null
-}
-
-function Pack-Architecture([string] $Payload, [string] $Architecture, [version] $PackageVersion, [string] $Destination) {
-    [xml] $manifest = Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw
-    $manifest.Package.Identity.ProcessorArchitecture = $Architecture
-    $manifest.Package.Identity.Version = $PackageVersion.ToString()
+    $app = Join-Path $build.FullName 'apps/windows/src/Linky.App'
+    $manifestPath = Join-Path $app 'Package.appxmanifest'
+    [xml] $manifest = Get-Content $manifestPath -Raw
     $manifest.Package.Identity.Publisher = $Certificate.Subject
-    Add-RuntimeManifestExtensions $manifest $Payload
-    $manifestPath = Join-Path $Payload 'AppxManifest.xml'
+    $manifest.Package.Identity.Version = $PackageVersion.ToString()
     $manifest.Save($manifestPath)
-    & $makeAppx pack /d $Payload /p $Destination /o
+
+    $buildOutput = Join-Path $build.FullName 'package'
+    & dotnet build (Join-Path $app 'Linky.App.csproj') --configuration Release -p:Platform=$Platform `
+        -p:SelfContained=true -p:EnableMsixTooling=true -p:GenerateAppxPackageOnBuild=true `
+        -p:AppxPackageSigningEnabled=false -p:AppxBundle=Never -p:UapAppxPackageBuildMode=SideloadOnly `
+        "-p:AppxPackageDir=$buildOutput/"
+    $msix = @(Get-ChildItem $buildOutput -Recurse -Filter '*.msix' -File)
+    if ($msix.Count -ne 1) { throw "Expected one $Platform MSIX package for version $PackageVersion." }
+    Copy-Item $msix[0].FullName -Destination $Destination
     Sign-Package $Destination
 }
 
 try {
-    foreach ($architecture in 'x64', 'arm64') {
-        $platform = if ($architecture -eq 'x64') { 'x64' } else { 'ARM64' }
-        $payload = Join-Path $scratch $architecture
-        & dotnet publish $project --configuration Release -p:Platform=$platform -r "win-$architecture" -p:WindowsAppSdkUndockedRegFreeWinRTInitialize=false --self-contained true -o $payload
-        Copy-CompiledXaml $platform $architecture $payload
-        Copy-Item (Join-Path $PSScriptRoot 'Assets') -Destination $payload -Recurse
-        Copy-Item (Join-Path $PSScriptRoot '../../../LICENSE') -Destination $payload
-        $resourceRoot = New-Item (Join-Path $scratch "resources-$architecture") -ItemType Directory
-        Copy-Item (Join-Path $payload 'Assets') -Destination $resourceRoot.FullName -Recurse
-        foreach ($file in Get-ChildItem -LiteralPath $payload -Recurse -Filter '*.xbf' -File) {
-            $destination = Join-Path $resourceRoot.FullName ([IO.Path]::GetRelativePath($payload, $file.FullName))
-            New-Item (Split-Path $destination) -ItemType Directory -Force | Out-Null
-            Copy-Item $file.FullName -Destination $destination
-        }
-        $priConfig = Join-Path $scratch 'priconfig.xml'
-        & $makePri createconfig /cf $priConfig /dq en-US /o
-        & $makePri new /pr $resourceRoot.FullName /cf $priConfig /in 'aysommer.Linky' /of (Join-Path $payload 'resources.pri') /o
-        $packageName = "Linky-$architecture.msix"
+    $packages = New-Item (Join-Path $scratch 'packages') -ItemType Directory -Force
+    foreach ($platform in 'x64', 'ARM64') {
+        $packageName = "Linky-$($platform.ToLowerInvariant()).msix"
         $packagePath = Join-Path $packages.FullName $packageName
-        Pack-Architecture $payload $architecture $Version $packagePath
+        Build-Architecture $platform $Version $packagePath
         Copy-Item $packagePath -Destination $output
-        if ($IncludeUpgradeBaseline -and $architecture -eq 'x64') {
-            $baseline = [version]'1.0.0.0'
-            if ($Version -le $baseline) { throw 'The verification build must be newer than 1.0.0.0.' }
-            Pack-Architecture $payload $architecture $baseline (Join-Path $output 'Linky-upgrade-baseline.msix')
-        }
+    }
+    if ($IncludeUpgradeBaseline) {
+        Build-Architecture 'x64' ([version]'1.0.0.0') (Join-Path $output 'Linky-upgrade-baseline.msix')
     }
 
     $bundle = Join-Path $output 'Linky.msixbundle'
