@@ -36,6 +36,23 @@ function Sign-Package([string] $Path) {
     & $signTool @signArgs $Path
 }
 
+function Copy-CompiledXaml([string] $Platform, [string] $Architecture, [string] $Payload) {
+    $target = (& dotnet msbuild $project -p:Configuration=Release -p:Platform=$Platform -p:RuntimeIdentifier="win-$Architecture" -getProperty:TargetDir | Select-Object -Last 1).Trim()
+    foreach ($file in Get-ChildItem -LiteralPath $target -Recurse -File |
+        Where-Object Extension -in '.xbf', '.pri') {
+        $relative = [IO.Path]::GetRelativePath($target, $file.FullName)
+        $destination = Join-Path $Payload $relative
+        if (-not (Test-Path $destination)) {
+            New-Item (Split-Path $destination) -ItemType Directory -Force | Out-Null
+            Copy-Item $file.FullName -Destination $destination
+        }
+    }
+
+    if (-not (Get-ChildItem $Payload -Recurse -Filter 'MainWindow.xbf')) {
+        throw 'The packaged app is missing its compiled MainWindow XAML.'
+    }
+}
+
 function Add-RuntimeManifestExtensions([xml] $Manifest, [string] $Payload) {
     $assetsPath = Join-Path (Split-Path $project) 'obj/project.assets.json'
     $assets = Get-Content $assetsPath -Raw | ConvertFrom-Json -AsHashtable
@@ -78,6 +95,7 @@ try {
         $platform = if ($architecture -eq 'x64') { 'x64' } else { 'ARM64' }
         $payload = Join-Path $scratch $architecture
         & dotnet publish $project --configuration Release -p:Platform=$platform -r "win-$architecture" -p:WindowsAppSdkUndockedRegFreeWinRTInitialize=false --self-contained true -o $payload
+        Copy-CompiledXaml $platform $architecture $payload
         Copy-Item (Join-Path $PSScriptRoot 'Assets') -Destination $payload -Recurse
         Copy-Item (Join-Path $PSScriptRoot '../../../LICENSE') -Destination $payload
         $packageName = "Linky-$architecture.msix"
