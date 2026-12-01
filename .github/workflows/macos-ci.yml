@@ -51,5 +51,6 @@ jobs:
         run: |
           test "$(uname -m)" = "$EXPECTED_ARCHITECTURE"
           binary=apps/macos/dist/release/universal/Linky.app/Contents/MacOS/Linky
+          test -s apps/macos/dist/release/universal/Linky.app/Contents/Resources/Linky.icns
           xcrun lipo "$binary" -verify_arch x86_64 arm64
           "$binary" --smoke-test

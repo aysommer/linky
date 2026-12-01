@@ -28,6 +28,7 @@ import '../features/graph/relationship-graph.css';
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
 const NODE_TYPES = { relationship: RelationshipCard };
 const FIT_OPTIONS = { maxZoom: 1 };
+const MAC_DESKTOP = import.meta.env.MODE === 'macos';
 
 const FAMILY_CATEGORIES: RelationshipCategory[] = ['relative'];
 const SOCIAL_CATEGORIES: RelationshipCategory[] = ['friend', 'acquaintance'];
@@ -183,6 +184,9 @@ export function App() {
                   fitView
                   fitViewOptions={FIT_OPTIONS}
                   minZoom={0.05}
+                  panOnScroll={MAC_DESKTOP}
+                  zoomOnScroll={!MAC_DESKTOP}
+                  zoomOnPinch
                   nodeOrigin={NODE_ORIGIN}
                   nodeTypes={NODE_TYPES}
                   nodes={nodes}

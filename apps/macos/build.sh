@@ -36,6 +36,17 @@ cp "$app_dir/Info.plist" "$bundle/Contents/"
 ditto "$app_dir/dist/web" "$bundle/Contents/Resources/Web"
 cp "$root/LICENSE" "$bundle/Contents/Resources/LICENSE"
 
+iconset="$staging/Linky.iconset"
+mkdir "$iconset"
+for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" "$root/public/icons/linky-512.png" \
+        --out "$iconset/icon_${size}x${size}.png" >/dev/null
+    double_size=$((size * 2))
+    sips -z "$double_size" "$double_size" "$root/public/icons/linky-512.png" \
+        --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$iconset" -o "$bundle/Contents/Resources/Linky.icns"
+
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 binaries=()
 for cpu in "${architectures[@]}"; do

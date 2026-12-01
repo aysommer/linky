@@ -6,6 +6,8 @@
     <string>Linky</string>
     <key>CFBundleIdentifier</key>
     <string>com.aysommer.linky</string>
+    <key>CFBundleIconFile</key>
+    <string>Linky.icns</string>
     <key>CFBundleName</key>
     <string>Linky</string>
     <key>CFBundlePackageType</key>

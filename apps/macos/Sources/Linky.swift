@@ -29,6 +29,7 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
 
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(BundleAssets(root: resources.appendingPathComponent("Web")), forURLScheme: "linky")
+        if smokeTest { configuration.websiteDataStore = .nonPersistent() }
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
 
@@ -39,6 +40,7 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
             defer: false
         )
         window.title = "Linky"
+        window.contentMinSize = NSSize(width: 320, height: 320)
         window.contentView = webView
         window.center()
         self.window = window
@@ -49,7 +51,7 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
 
         if smokeTest {
             DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
-                self.reportFailure("The offline graph did not render in time.")
+                self.reportFailure("The offline graph checks did not finish in time.")
             }
         }
     }
@@ -63,7 +65,16 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if smokeTest { waitForGraph(in: webView) }
+        guard smokeTest else { return }
+        Task { @MainActor in
+            do {
+                try await GraphSmokeTest.run(in: webView)
+                print("Verified the offline graph, controls, context menu, and appearance.")
+                exit(EXIT_SUCCESS)
+            } catch {
+                reportFailure(error.localizedDescription)
+            }
+        }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -74,24 +85,6 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         reportFailure(error.localizedDescription)
     }
 
-    private func waitForGraph(in webView: WKWebView) {
-        webView.evaluateJavaScript("""
-            Boolean(document.querySelector('.relationship-card-me')?.textContent?.trim())
-            && performance.getEntriesByType('resource').every(entry => entry.name.startsWith('linky://app/'))
-            """) { result, error in
-            if (result as? Bool) == true {
-                print("Rendered the Linky graph from bundled assets.")
-                exit(EXIT_SUCCESS)
-            } else if let error {
-                self.reportFailure(error.localizedDescription)
-            } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    self.waitForGraph(in: webView)
-                }
-            }
-        }
-    }
-
     private func installMenu() {
         let menu = NSMenu()
         let applicationItem = NSMenuItem()
@@ -99,6 +92,22 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         applicationMenu.addItem(withTitle: "Quit Linky", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         applicationItem.submenu = applicationMenu
         menu.addItem(applicationItem)
+        let editItem = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        menu.addItem(editItem)
+
+        let windowItem = NSMenuItem(title: "Window", action: nil, keyEquivalent: "")
+        let windows = NSMenu(title: "Window")
+        windows.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windows.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = windows
+        menu.addItem(windowItem)
+        NSApp.windowsMenu = windows
         NSApp.mainMenu = menu
     }
 

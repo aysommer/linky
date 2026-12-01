@@ -27,8 +27,14 @@ are planned.
 
 ## Check startup
 
-Pass `--smoke-test` to the app executable to check that the graph renders
-from bundled assets. The app exits with a status code after this check.
+The app uses the web icon for Finder and the Dock. In the graph, two-finger
+scrolling pans and pinching zooms. Secondary click and Control-click open
+the relationship menu.
+
+Pass `--smoke-test` to the executable to check startup, layer switching,
+the relationship menu, zoom, and live appearance changes in WKWebView.
+The app uses a temporary web data store for this check and exits with a
+status code.
 
 ```sh
 apps/macos/dist/release/universal/Linky.app/Contents/MacOS/Linky --smoke-test
