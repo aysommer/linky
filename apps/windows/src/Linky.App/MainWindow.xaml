@@ -13,7 +13,11 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="8">
-            <Grid>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <Button x:Name="AddRelativeButton"
                         Content="Add relative"
                         AutomationProperties.AutomationId="AddRelative"
@@ -31,7 +35,9 @@
                             AutomationProperties.AutomationId="AddAcquaintance"
                             Click="AddAcquaintance" />
                 </StackPanel>
+                <Button Grid.Column="1" Content="Settings" Click="OpenSettings" />
             </Grid>
+            <InfoBar x:Name="StorageStatus" Severity="Error" IsClosable="False" />
             <RadioButtons x:Name="Layers"
                           MaxColumns="2"
                           SelectedIndex="0"

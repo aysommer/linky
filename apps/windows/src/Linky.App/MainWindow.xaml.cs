@@ -23,12 +23,66 @@ public sealed partial class MainWindow : Window
     private Point panStart;
     private Point panOffsets;
 
-    public MainWindow() : this(Array.Empty<Relationship>()) { }
-
-    internal MainWindow(IReadOnlyList<Relationship> people)
+    public MainWindow() : this(new LocalRelationshipStorage(
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Linky")))
     {
-        book = new RelationshipBook(people);
+    }
+
+    internal MainWindow(LocalRelationshipStorage storage)
+    {
+        IReadOnlyList<Relationship> initial = [];
+        string? loadError = null;
+        try
+        {
+            initial = storage.Load(DateTime.Today.Year);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            loadError = "Could not read the saved graph. Your file was kept. Restore a backup in Settings to resume editing.";
+        }
+
+        book = new RelationshipBook(initial, storage.Save);
         InitializeComponent();
+        if (loadError is not null)
+        {
+            ShowStorageError(loadError);
+            AddRelativeButton.IsEnabled = false;
+            AddSocialButtons.IsHitTestVisible = false;
+            foreach (var child in AddSocialButtons.Children.OfType<Button>())
+                child.IsEnabled = false;
+        }
+    }
+
+    private async void OpenSettings(object sender, RoutedEventArgs args)
+    {
+        if (dialogOpen)
+            return;
+
+        dialogOpen = true;
+        try
+        {
+            var settings = new SettingsDialog(this, book) { XamlRoot = WindowRoot.XamlRoot };
+            await settings.ShowAsync();
+            if (settings.GraphReplaced)
+            {
+                StorageStatus.IsOpen = false;
+                AddRelativeButton.IsEnabled = true;
+                AddSocialButtons.IsHitTestVisible = true;
+                foreach (var child in AddSocialButtons.Children.OfType<Button>())
+                    child.IsEnabled = true;
+                RenderGraph();
+            }
+        }
+        finally
+        {
+            dialogOpen = false;
+        }
+    }
+
+    private void ShowStorageError(string message)
+    {
+        StorageStatus.Message = message;
+        StorageStatus.IsOpen = true;
     }
 
     private void LayerChanged(object sender, SelectionChangedEventArgs args)
@@ -228,6 +282,7 @@ public sealed partial class MainWindow : Window
             await editor.ShowAsync();
             if (editor.SavedRelationship is { } saved)
             {
+                StorageStatus.IsOpen = false;
                 var layerIndex = saved.Category == RelationshipCategory.Relative ? 0 : 1;
                 if (Layers.SelectedIndex == layerIndex)
                     RenderGraph();
@@ -259,7 +314,14 @@ public sealed partial class MainWindow : Window
                 DefaultButton = ContentDialogButton.Close,
             };
             if (await confirmation.ShowAsync() == ContentDialogResult.Primary && book.Remove(person.Id))
+            {
+                StorageStatus.IsOpen = false;
                 RenderGraph();
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ShowStorageError(exception.Message);
         }
         finally
         {

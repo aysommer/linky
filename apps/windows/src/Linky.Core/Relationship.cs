@@ -45,3 +45,15 @@ public sealed record Relationship(
     string? KinshipLabel = null,
     string? LineageViaId = null,
     int? MeetingYear = null);
+
+public static class KinshipNames
+{
+    public static string Get(KinshipType value) => value switch
+    {
+        KinshipType.GreatGrandfather => "Great-grandfather",
+        KinshipType.GreatGrandmother => "Great-grandmother",
+        KinshipType.GreatGrandson => "Great-grandson",
+        KinshipType.GreatGranddaughter => "Great-granddaughter",
+        _ => value.ToString(),
+    };
+}

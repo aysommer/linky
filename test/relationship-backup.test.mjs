@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseBackup, serializeBackup } from '../src/data/relationship-backup.ts';
@@ -48,4 +49,15 @@ test('preserves new fields and keeps earlier free-form kinship labels', () => {
     { ...people[0], kinshipType: 'Father' },
     { ...people[0], id: 'four', kinshipType: 'Father' },
   ])), /more than one father/);
+});
+
+test('reads the fixtures shared with WinUI and preserves their version 3 payloads', () => {
+  for (const version of [1, 2, 3]) {
+    const file = new URL(`../shared/contracts/backup/fixtures/v${version}.json`, import.meta.url);
+    const input = readFileSync(file, 'utf8');
+    assert.deepEqual(JSON.parse(serializeBackup(parseBackup(input))), {
+      version: 3,
+      people: JSON.parse(input).people,
+    });
+  }
 });

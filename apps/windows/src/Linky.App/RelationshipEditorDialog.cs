@@ -139,7 +139,17 @@ internal sealed class RelationshipEditorDialog : ContentDialog
         }
 
         var proposed = Draft(meetingYear, SelectedOption<BranchOption>(branch)?.Id);
-        var errors = book.Save(proposed, DateTime.Today.Year, original is not null);
+        IReadOnlyList<RelationshipError> errors;
+        try
+        {
+            errors = book.Save(proposed, DateTime.Today.Year, original is not null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Reject(exception.Message, args);
+            return;
+        }
+
         if (errors.Count != 0)
         {
             Reject(errors[0] switch

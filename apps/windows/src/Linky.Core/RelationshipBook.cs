@@ -3,10 +3,12 @@ namespace Linky.Core;
 public sealed class RelationshipBook
 {
     private readonly List<Relationship> people;
+    private readonly Action<IReadOnlyList<Relationship>>? persist;
 
-    public RelationshipBook(IEnumerable<Relationship> initialPeople)
+    public RelationshipBook(IEnumerable<Relationship> initialPeople, Action<IReadOnlyList<Relationship>>? persist = null)
     {
         people = initialPeople.ToList();
+        this.persist = persist;
         People = people.AsReadOnly();
     }
 
@@ -22,16 +24,18 @@ public sealed class RelationshipBook
         if (errors.Count != 0)
             return errors;
 
+        var updated = people.ToList();
         if (isEdit)
         {
-            people[index] = proposed;
-            ClearInvalidBranches(proposed.Id, proposed);
+            updated[index] = proposed;
+            ClearInvalidBranches(updated, proposed.Id, proposed);
         }
         else
         {
-            people.Add(proposed);
+            updated.Add(proposed);
         }
 
+        Replace(updated);
         return errors;
     }
 
@@ -41,12 +45,22 @@ public sealed class RelationshipBook
         if (index < 0)
             return false;
 
-        people.RemoveAt(index);
-        ClearInvalidBranches(id, null);
+        var updated = people.ToList();
+        updated.RemoveAt(index);
+        ClearInvalidBranches(updated, id, null);
+        Replace(updated);
         return true;
     }
 
-    private void ClearInvalidBranches(string id, Relationship? replacement)
+    public void Replace(IReadOnlyList<Relationship> replacement)
+    {
+        var next = replacement.ToArray();
+        persist?.Invoke(next);
+        people.Clear();
+        people.AddRange(next);
+    }
+
+    private static void ClearInvalidBranches(List<Relationship> people, string id, Relationship? replacement)
     {
         for (var index = 0; index < people.Count; index++)
         {

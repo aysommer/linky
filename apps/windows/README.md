@@ -37,7 +37,16 @@ Click a person to edit their details. Right-click a card to open **Edit** and
 **Delete**. Deletion requires confirmation and leaves any dependent relatives
 on the graph with their branch unassigned.
 
-Relationships are held in memory during the current session.
+Changes are saved automatically in `%LOCALAPPDATA%\Linky\relationships.json`.
+If the saved graph cannot be read, use **Settings** to restore a valid backup.
+
+## Back up or restore
+
+Open **Settings** and choose **Export JSON** to write a version 3 backup.
+Choose **Import JSON** to open a version 1–3 backup from Linky for Windows or
+the web app. Review the number of people, then choose **Replace graph** to
+save the imported graph. Invalid files and canceled imports leave current
+relationships intact.
 
 The core tests also run on systems with the .NET SDK for Linux and macOS.
 

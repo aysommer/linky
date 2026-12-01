@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "people": [
+    { "id": "mother", "displayName": "Avery", "category": "relative", "kinshipType": "Mother" },
+    { "id": "contact", "displayName": "Taylor", "category": "acquaintance", "meetingYear": 2011 }
+  ]
+}

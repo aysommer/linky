@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "people": [
+    { "id": "great", "displayName": "Jordan", "category": "relative", "kinshipType": "Great-grandmother", "lineageViaId": "grandmother" },
+    { "id": "grandmother", "displayName": "Alex", "category": "relative", "kinshipType": "Grandmother", "lineageViaId": "mother" },
+    { "id": "mother", "displayName": "Avery", "category": "relative", "kinshipType": "Mother" },
+    { "id": "friend", "displayName": "Riley", "category": "friend", "meetingYear": 2015 }
+  ]
+}

@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'apps/windows/**'
+      - 'shared/contracts/backup/**'
       - '.github/workflows/windows-ci.yml'
   pull_request:
     paths:
       - 'apps/windows/**'
+      - 'shared/contracts/backup/**'
       - '.github/workflows/windows-ci.yml'
 
 permissions:

@@ -75,14 +75,14 @@ public static class RelationshipRules
         if (person.Category != RelationshipCategory.Relative)
             return 0;
 
-        return (person.KinshipType?.ToString() ?? person.KinshipLabel?.Trim())?.ToUpperInvariant() switch
+        return (person.KinshipType is { } type ? KinshipNames.Get(type) : person.KinshipLabel?.Trim())?.ToUpperInvariant() switch
         {
-            "GREATGRANDFATHER" or "GREAT-GRANDFATHER" or "GREATGRANDMOTHER" or "GREAT-GRANDMOTHER" => -3,
+            "GREAT-GRANDFATHER" or "GREAT-GRANDMOTHER" => -3,
             "GRANDFATHER" or "GRANDMOTHER" => -2,
             "FATHER" or "MOTHER" => -1,
             "SON" or "DAUGHTER" => 1,
             "GRANDSON" or "GRANDDAUGHTER" => 2,
-            "GREATGRANDSON" or "GREAT-GRANDSON" or "GREATGRANDDAUGHTER" or "GREAT-GRANDDAUGHTER" => 3,
+            "GREAT-GRANDSON" or "GREAT-GRANDDAUGHTER" => 3,
             _ => 0,
         };
     }

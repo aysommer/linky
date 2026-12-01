@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "people": [
+    { "id": "grandparent", "displayName": "Alex", "category": "relative", "kinshipLabel": "Nana" },
+    { "id": "friend", "displayName": "Taylor", "category": "friend" }
+  ]
+}
