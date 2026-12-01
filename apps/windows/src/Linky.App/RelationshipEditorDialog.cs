@@ -9,13 +9,14 @@ namespace Linky.App;
 internal sealed class RelationshipEditorDialog : ContentDialog
 {
     private readonly RelationshipBook book;
+    private readonly AppText text;
     private readonly Relationship? original;
     private readonly string relationshipId;
-    private readonly ComboBox category = new() { Header = "Category", HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly ComboBox kinship = new() { Header = "Relationship type", HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly ComboBox branch = new() { Header = "Family branch (optional)", HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly TextBox name = new() { Header = "Display name" };
-    private readonly TextBox year = new() { Header = "Year you met (optional)", MaxLength = 4 };
+    private readonly ComboBox category = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox kinship = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox branch = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly TextBox name = new();
+    private readonly TextBox year = new() { MaxLength = 4 };
     private readonly InfoBar error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
 
     private sealed record CategoryOption(RelationshipCategory Value, string Label);
@@ -24,14 +25,20 @@ internal sealed class RelationshipEditorDialog : ContentDialog
 
     public Relationship? SavedRelationship { get; private set; }
 
-    public RelationshipEditorDialog(RelationshipBook book, RelationshipCategory initialCategory, Relationship? original)
+    public RelationshipEditorDialog(RelationshipBook book, RelationshipCategory initialCategory, Relationship? original, AppText text)
     {
         this.book = book;
         this.original = original;
+        this.text = text;
+        category.Header = text["Category"];
+        kinship.Header = text["Kinship"];
+        branch.Header = text["FamilyBranch"];
+        name.Header = text["DisplayName"];
+        year.Header = text["MeetingYear"];
         relationshipId = original?.Id ?? Guid.NewGuid().ToString();
-        Title = original is null ? $"Add {initialCategory.ToString().ToLowerInvariant()}" : "Edit relationship";
-        PrimaryButtonText = "Save";
-        CloseButtonText = "Cancel";
+        Title = original is null ? text[$"Add{initialCategory}"] : text["EditRelationship"];
+        PrimaryButtonText = text["Save"];
+        CloseButtonText = text["Cancel"];
         DefaultButton = ContentDialogButton.Primary;
 
         name.Text = original?.DisplayName ?? "";
@@ -45,16 +52,16 @@ internal sealed class RelationshipEditorDialog : ContentDialog
         };
 
         var categories = Enum.GetValues<RelationshipCategory>()
-            .Select(value => new CategoryOption(value, value.ToString())).ToArray();
+            .Select(value => new CategoryOption(value, text[value.ToString()])).ToArray();
         foreach (var option in categories)
             category.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option });
         category.SelectedIndex = Array.FindIndex(categories, option => option.Value == initialCategory);
         category.Visibility = original is null ? Visibility.Collapsed : Visibility.Visible;
 
         var kinshipOptions = Enum.GetValues<KinshipType>()
-            .Select(value => new KinshipOption(value, null, RelationshipLabels.Kinship(value))).ToList();
+            .Select(value => new KinshipOption(value, null, RelationshipLabels.Kinship(text, value))).ToList();
         if (original is { KinshipType: null, KinshipLabel: { } legacyLabel })
-            kinshipOptions.Insert(0, new KinshipOption(null, legacyLabel, $"{legacyLabel} (saved label)"));
+            kinshipOptions.Insert(0, new KinshipOption(null, legacyLabel, text.Format("SavedLabel", legacyLabel)));
         foreach (var option in kinshipOptions)
             kinship.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option });
         if (original is { KinshipType: not null } or { KinshipLabel: not null })
@@ -101,8 +108,8 @@ internal sealed class RelationshipEditorDialog : ContentDialog
 
         var preferredBranch = initialBranch ?? SelectedOption<BranchOption>(branch)?.Id;
         var options = book.People.Where(person => RelationshipRules.CanLinkFamilyBranch(draft, person))
-            .Select(person => new BranchOption(person.Id, $"{person.DisplayName} ({RelationshipLabels.Kinship(person)})"))
-            .Prepend(new BranchOption(null, "Unassigned"))
+            .Select(person => new BranchOption(person.Id, $"{person.DisplayName} ({RelationshipLabels.Kinship(text, person)})"))
+            .Prepend(new BranchOption(null, text["Unassigned"]))
             .ToArray();
         branch.Visibility = isRelative && Math.Abs(RelationshipRules.FamilyGeneration(draft)) > 1
             ? Visibility.Visible : Visibility.Collapsed;
@@ -120,7 +127,7 @@ internal sealed class RelationshipEditorDialog : ContentDialog
         {
             if (kinship.SelectedItem is null)
             {
-                Reject("Choose a relationship type.", args);
+                Reject(text["ChooseKinship"], args);
                 return;
             }
         }
@@ -131,7 +138,7 @@ internal sealed class RelationshipEditorDialog : ContentDialog
             {
                 if (input.Length != 4 || !int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
                 {
-                    Reject("Enter a four-digit year up to the current year.", args);
+                    Reject(text["InvalidYear"], args);
                     return;
                 }
                 meetingYear = value;
@@ -146,7 +153,7 @@ internal sealed class RelationshipEditorDialog : ContentDialog
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Reject(exception.Message, args);
+            Reject(text["SaveError"], args);
             return;
         }
 
@@ -154,12 +161,12 @@ internal sealed class RelationshipEditorDialog : ContentDialog
         {
             Reject(errors[0] switch
             {
-                RelationshipError.MissingDisplayName => "Enter a display name.",
-                RelationshipError.DuplicateParent => "This parent type is already assigned.",
-                RelationshipError.InvalidFamilyBranch => "Choose a relative in the intervening generation.",
-                RelationshipError.InvalidMeetingYear => "Enter a four-digit year up to the current year.",
-                RelationshipError.RelationshipNotFound => "This relationship is no longer available.",
-                _ => "Review the relationship details.",
+                RelationshipError.MissingDisplayName => text["MissingName"],
+                RelationshipError.DuplicateParent => text["DuplicateParent"],
+                RelationshipError.InvalidFamilyBranch => text["InvalidBranch"],
+                RelationshipError.InvalidMeetingYear => text["InvalidYear"],
+                RelationshipError.RelationshipNotFound => text["NotFound"],
+                _ => text["InvalidDetails"],
             }, args);
             return;
         }

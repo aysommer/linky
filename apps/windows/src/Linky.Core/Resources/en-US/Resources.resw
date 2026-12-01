@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Backup" xml:space="preserve"><value>Backup and restore</value></data>
+  <data name="BackupDescription" xml:space="preserve"><value>Download a backup or restore a Linky JSON file.</value></data>
+  <data name="Updates" xml:space="preserve"><value>App updates</value></data>
+  <data name="InstalledVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="InstallUpdate" xml:space="preserve"><value>Open update</value></data>
+  <data name="UpdateUnavailable" xml:space="preserve"><value>Updates are available for builds installed through App Installer.</value></data>
+  <data name="UpdateChecking" xml:space="preserve"><value>Checking for updates...</value></data>
+  <data name="UpdateCurrent" xml:space="preserve"><value>Linky is up to date.</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>An update is available. Open it in App Installer.</value></data>
+  <data name="UpdateError" xml:space="preserve"><value>Unable to check for or open an update. Try again online.</value></data>
+  <data name="Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="System" xml:space="preserve"><value>System</value></data>
+  <data name="Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="English" xml:space="preserve"><value>English</value></data>
+  <data name="Russian" xml:space="preserve"><value>Russian</value></data>
+  <data name="Done" xml:space="preserve"><value>Done</value></data>
+  <data name="ImportJson" xml:space="preserve"><value>Import JSON</value></data>
+  <data name="ExportJson" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="ReplaceGraph" xml:space="preserve"><value>Replace graph</value></data>
+  <data name="CancelImport" xml:space="preserve"><value>Cancel import</value></data>
+  <data name="ConfirmImport" xml:space="preserve"><value>{0} contains {1} relationship(s). Replacing the graph removes all current relationships.</value></data>
+  <data name="Restored" xml:space="preserve"><value>Restored relationships: {0}.</value></data>
+  <data name="Exported" xml:space="preserve"><value>Backup exported.</value></data>
+  <data name="ImportError" xml:space="preserve"><value>Could not read the backup. Choose the file again.</value></data>
+  <data name="InvalidBackup" xml:space="preserve"><value>The file is not a valid Linky backup (version 1, 2, or 3).</value></data>
+  <data name="ExportError" xml:space="preserve"><value>Could not export the backup. Choose another location and try again.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save the changes. Reopen Linky and try again.</value></data>
+  <data name="PreferencesError" xml:space="preserve"><value>Could not save preferences.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Could not read the saved graph. Your file was kept. Restore a backup in Settings to resume editing.</value></data>
+  <data name="Relatives" xml:space="preserve"><value>Relatives</value></data>
+  <data name="Social" xml:space="preserve"><value>Friends and acquaintances</value></data>
+  <data name="Layer" xml:space="preserve"><value>Relationship layer</value></data>
+  <data name="Graph" xml:space="preserve"><value>Relationship graph</value></data>
+  <data name="Fit" xml:space="preserve"><value>Fit view</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="AddRelative" xml:space="preserve"><value>Add relative</value></data>
+  <data name="AddFriend" xml:space="preserve"><value>Add friend</value></data>
+  <data name="AddAcquaintance" xml:space="preserve"><value>Add acquaintance</value></data>
+  <data name="Relative" xml:space="preserve"><value>Relative</value></data>
+  <data name="Friend" xml:space="preserve"><value>Friend</value></data>
+  <data name="Acquaintance" xml:space="preserve"><value>Acquaintance</value></data>
+  <data name="Me" xml:space="preserve"><value>Me</value></data>
+  <data name="Met" xml:space="preserve"><value>Met in {0}</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Delete relationship?</value></data>
+  <data name="DeleteDescription" xml:space="preserve"><value>Remove {0} and their connection from the graph?</value></data>
+  <data name="EditRelationship" xml:space="preserve"><value>Edit relationship</value></data>
+  <data name="Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Kinship" xml:space="preserve"><value>Relationship type</value></data>
+  <data name="FamilyBranch" xml:space="preserve"><value>Family branch (optional)</value></data>
+  <data name="DisplayName" xml:space="preserve"><value>Display name</value></data>
+  <data name="MeetingYear" xml:space="preserve"><value>Year you met (optional)</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="SavedLabel" xml:space="preserve"><value>{0} (saved label)</value></data>
+  <data name="Unassigned" xml:space="preserve"><value>Unassigned</value></data>
+  <data name="ChooseKinship" xml:space="preserve"><value>Choose a relationship type.</value></data>
+  <data name="InvalidYear" xml:space="preserve"><value>Enter a four-digit year up to the current year.</value></data>
+  <data name="MissingName" xml:space="preserve"><value>Enter a display name.</value></data>
+  <data name="DuplicateParent" xml:space="preserve"><value>This parent type is already assigned.</value></data>
+  <data name="InvalidBranch" xml:space="preserve"><value>Choose a relative in the intervening generation.</value></data>
+  <data name="NotFound" xml:space="preserve"><value>This relationship is no longer available.</value></data>
+  <data name="InvalidDetails" xml:space="preserve"><value>Review the relationship details.</value></data>
+  <data name="Kinship.Father" xml:space="preserve"><value>Father</value></data>
+  <data name="Kinship.Mother" xml:space="preserve"><value>Mother</value></data>
+  <data name="Kinship.Grandfather" xml:space="preserve"><value>Grandfather</value></data>
+  <data name="Kinship.Grandmother" xml:space="preserve"><value>Grandmother</value></data>
+  <data name="Kinship.Great-grandfather" xml:space="preserve"><value>Great-grandfather</value></data>
+  <data name="Kinship.Great-grandmother" xml:space="preserve"><value>Great-grandmother</value></data>
+  <data name="Kinship.Brother" xml:space="preserve"><value>Brother</value></data>
+  <data name="Kinship.Sister" xml:space="preserve"><value>Sister</value></data>
+  <data name="Kinship.Son" xml:space="preserve"><value>Son</value></data>
+  <data name="Kinship.Daughter" xml:space="preserve"><value>Daughter</value></data>
+  <data name="Kinship.Grandson" xml:space="preserve"><value>Grandson</value></data>
+  <data name="Kinship.Granddaughter" xml:space="preserve"><value>Granddaughter</value></data>
+  <data name="Kinship.Great-grandson" xml:space="preserve"><value>Great-grandson</value></data>
+  <data name="Kinship.Great-granddaughter" xml:space="preserve"><value>Great-granddaughter</value></data>
+  <data name="Kinship.Uncle" xml:space="preserve"><value>Uncle</value></data>
+  <data name="Kinship.Aunt" xml:space="preserve"><value>Aunt</value></data>
+  <data name="Kinship.Cousin" xml:space="preserve"><value>Cousin</value></data>
+  <data name="Kinship.Nephew" xml:space="preserve"><value>Nephew</value></data>
+  <data name="Kinship.Niece" xml:space="preserve"><value>Niece</value></data>
+  <data name="Kinship.Spouse" xml:space="preserve"><value>Spouse</value></data>
+  <data name="Kinship.Partner" xml:space="preserve"><value>Partner</value></data>
+  <data name="Kinship.Stepfather" xml:space="preserve"><value>Stepfather</value></data>
+  <data name="Kinship.Stepmother" xml:space="preserve"><value>Stepmother</value></data>
+  <data name="Kinship.Stepbrother" xml:space="preserve"><value>Stepbrother</value></data>
+  <data name="Kinship.Stepsister" xml:space="preserve"><value>Stepsister</value></data>
+  <data name="Kinship.Other" xml:space="preserve"><value>Other</value></data>
+</root>

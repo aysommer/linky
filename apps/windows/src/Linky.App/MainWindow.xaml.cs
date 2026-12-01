@@ -1,3 +1,4 @@
+using System.Globalization;
 using Linky.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -17,19 +18,22 @@ public sealed partial class MainWindow : Window
     private const double MeWidth = 80;
     private const double MeHeight = 44;
     private readonly RelationshipBook book;
+    private readonly AppPreferencesStorage preferencesStorage;
+    private readonly AppText text = new();
+    private AppPreferences preferences;
     private bool dialogOpen;
     private double fitZoom = 1;
     private uint? panPointer;
     private Point panStart;
     private Point panOffsets;
 
-    public MainWindow() : this(new LocalRelationshipStorage(
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Linky")))
+    public MainWindow()
     {
-    }
-
-    internal MainWindow(LocalRelationshipStorage storage)
-    {
+        var directory = WindowsDistribution.DataDirectory;
+        var storage = new LocalRelationshipStorage(directory);
+        preferencesStorage = new AppPreferencesStorage(System.IO.Path.Combine(directory, "preferences.json"));
+        preferences = preferencesStorage.Load(CultureInfo.CurrentUICulture);
+        text.Language = preferences.Language;
         IReadOnlyList<Relationship> initial = [];
         string? loadError = null;
         try
@@ -38,11 +42,13 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            loadError = "Could not read the saved graph. Your file was kept. Restore a backup in Settings to resume editing.";
+            loadError = "LoadError";
         }
 
         book = new RelationshipBook(initial, storage.Save);
         InitializeComponent();
+        ApplyAppearance();
+        WindowRoot.ActualThemeChanged += (_, _) => RenderGraph();
         if (loadError is not null)
         {
             ShowStorageError(loadError);
@@ -61,7 +67,7 @@ public sealed partial class MainWindow : Window
         dialogOpen = true;
         try
         {
-            var settings = new SettingsDialog(this, book) { XamlRoot = WindowRoot.XamlRoot };
+            var settings = new SettingsDialog(this, book, text, preferences, SavePreferences) { XamlRoot = WindowRoot.XamlRoot };
             await settings.ShowAsync();
             if (settings.GraphReplaced)
             {
@@ -79,9 +85,38 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ShowStorageError(string message)
+    private void SavePreferences(AppPreferences value)
     {
-        StorageStatus.Message = message;
+        preferencesStorage.Save(value);
+        preferences = value;
+        text.Language = value.Language;
+        ApplyAppearance();
+    }
+
+    private void ApplyAppearance()
+    {
+        WindowRoot.RequestedTheme = preferences.Theme.ToElementTheme();
+        WindowRoot.Language = text.LanguageTag;
+        SettingsButton.Content = text["Settings"];
+        AddRelativeButton.Content = text["AddRelative"];
+        AddFriendButton.Content = text["AddFriend"];
+        AddAcquaintanceButton.Content = text["AddAcquaintance"];
+        FamilyLayerButton.Content = text["Relatives"];
+        SocialLayerButton.Content = text["Social"];
+        FitButton.Content = text["Fit"];
+        AutomationProperties.SetName(Layers, text["Layer"]);
+        AutomationProperties.SetName(GraphScroll, text["Graph"]);
+        AutomationProperties.SetName(ZoomInButton, text["ZoomIn"]);
+        AutomationProperties.SetName(ZoomOutButton, text["ZoomOut"]);
+        if (StorageStatus.Tag is string error)
+            StorageStatus.Message = text[error];
+        RenderGraph();
+    }
+
+    private void ShowStorageError(string key)
+    {
+        StorageStatus.Tag = key;
+        StorageStatus.Message = text[key];
         StorageStatus.IsOpen = true;
     }
 
@@ -193,7 +228,7 @@ public sealed partial class MainWindow : Window
             HorizontalAlignment = node.Person is null ? HorizontalAlignment.Center : HorizontalAlignment.Stretch,
             Spacing = 2,
         };
-        var name = node.Person?.DisplayName ?? "Me";
+        var name = node.Person?.DisplayName ?? text["Me"];
         labels.Children.Add(new TextBlock
         {
             Text = name,
@@ -205,9 +240,9 @@ public sealed partial class MainWindow : Window
         if (node.Person is { } person)
         {
             var detail = person.Category == RelationshipCategory.Relative
-                ? RelationshipLabels.Kinship(person)
-                : person.MeetingYear is { } year ? $"Met in {year}" : null;
-            AddCardDetail(labels, person.Category.ToString());
+                ? RelationshipLabels.Kinship(text, person)
+                : person.MeetingYear is { } year ? text.Format("Met", year) : null;
+            AddCardDetail(labels, text[person.Category.ToString()]);
             if (!string.IsNullOrWhiteSpace(detail))
                 AddCardDetail(labels, detail);
             var button = new Button
@@ -223,7 +258,7 @@ public sealed partial class MainWindow : Window
             };
             button.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
             card = button;
-            AutomationProperties.SetName(card, $"{name}, {person.Category}{(detail is null ? "" : $", {detail}")}");
+            AutomationProperties.SetName(card, $"{name}, {text[person.Category.ToString()]}{(detail is null ? "" : $", {detail}")}");
             ToolTipService.SetToolTip(card, name);
         }
         else
@@ -249,8 +284,8 @@ public sealed partial class MainWindow : Window
     private MenuFlyout CreateRelationshipMenu(Relationship person)
     {
         var menu = new MenuFlyout();
-        var edit = new MenuFlyoutItem { Text = "Edit" };
-        var delete = new MenuFlyoutItem { Text = "Delete" };
+        var edit = new MenuFlyoutItem { Text = text["Edit"] };
+        var delete = new MenuFlyoutItem { Text = text["Delete"] };
         edit.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
         delete.Click += async (_, _) => await DeleteRelationshipAsync(person);
         menu.Items.Add(edit);
@@ -275,9 +310,11 @@ public sealed partial class MainWindow : Window
         dialogOpen = true;
         try
         {
-            var editor = new RelationshipEditorDialog(book, category, person)
+            var editor = new RelationshipEditorDialog(book, category, person, text)
             {
                 XamlRoot = WindowRoot.XamlRoot,
+                RequestedTheme = preferences.Theme.ToElementTheme(),
+                Language = text.LanguageTag,
             };
             await editor.ShowAsync();
             if (editor.SavedRelationship is { } saved)
@@ -307,10 +344,12 @@ public sealed partial class MainWindow : Window
             var confirmation = new ContentDialog
             {
                 XamlRoot = WindowRoot.XamlRoot,
-                Title = "Delete relationship?",
-                Content = $"Remove {person.DisplayName} and their connection from the graph?",
-                PrimaryButtonText = "Delete",
-                CloseButtonText = "Cancel",
+                RequestedTheme = preferences.Theme.ToElementTheme(),
+                Language = text.LanguageTag,
+                Title = text["ConfirmDelete"],
+                Content = text.Format("DeleteDescription", person.DisplayName),
+                PrimaryButtonText = text["Delete"],
+                CloseButtonText = text["Cancel"],
                 DefaultButton = ContentDialogButton.Close,
             };
             if (await confirmation.ShowAsync() == ContentDialogResult.Primary && book.Remove(person.Id))
@@ -321,7 +360,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            ShowStorageError(exception.Message);
+            ShowStorageError("SaveError");
         }
         finally
         {

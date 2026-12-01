@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Linky.Core;
 
 public sealed class LocalRelationshipStorage(string directory)
@@ -22,22 +20,8 @@ public sealed class LocalRelationshipStorage(string directory)
             throw new IOException("Saved relationships changed in another Linky window. Reopen Linky and try again.");
 
         var json = RelationshipBackup.Serialize(people);
-        var temporary = Path.Combine(directory, $"relationships-{Guid.NewGuid():N}.tmp");
-        try
-        {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(Encoding.UTF8.GetBytes(json));
-                stream.Flush(flushToDisk: true);
-            }
-            File.Move(temporary, path, overwrite: true);
-            loadedJson = json;
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-                File.Delete(temporary);
-        }
+        AtomicTextFile.Write(path, json);
+        loadedJson = json;
     }
 
     private FileStream AcquireLock()

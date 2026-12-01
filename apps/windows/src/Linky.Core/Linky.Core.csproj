@@ -4,4 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/en-US/Resources.resw" LogicalName="Linky.Core.Strings.en-US" />
+    <EmbeddedResource Include="Resources/ru-RU/Resources.resw" LogicalName="Linky.Core.Strings.ru-RU" />
+  </ItemGroup>
 </Project>
