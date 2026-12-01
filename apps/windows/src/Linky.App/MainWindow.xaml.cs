@@ -48,6 +48,7 @@ public sealed partial class MainWindow : Window
 
         book = new RelationshipBook(initial, storage.Save);
         InitializeComponent();
+        AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Linky.ico"));
         ApplyAppearance();
         WindowRoot.ActualThemeChanged += (_, _) => RenderGraph();
         if (loadError is not null)
