@@ -4,6 +4,32 @@ Linky keeps a family tree and a separate graph for friends and acquaintances.
 The web app stores changes in the browser profile. The [Windows app](apps/windows/README.md)
 stores its own copy. Move a graph between the two with a JSON backup.
 
+## Build from the Windows menu
+
+Run `build.bat` from the repository root. Use the arrow keys and Enter to
+select Web or Windows application, then Development or Production. Press
+Esc to quit the menu.
+
+| Project | Development | Production |
+| --- | --- | --- |
+| Web | Starts Vite and opens the browser. | Builds `dist/` and opens the local production preview. |
+| Windows | Builds and opens the Debug executable. | Builds a self-contained Release executable and opens it. |
+
+Install Node.js 24 LTS for the web build. For WinUI, install the .NET and
+Windows SDKs listed in the [Windows build instructions](apps/windows/README.md#build-from-source).
+Windows builds use the host architecture. To build a different architecture
+or skip opening the result, pass options directly.
+
+```bat
+build.bat -Target Web -Mode Production -NoOpen
+build.bat -Target Windows -Mode Production -Platform ARM64 -NoOpen
+```
+
+`-NoOpen` skips the browser or app launch. Web development still runs the
+dev server. Use Ctrl+C to stop a Vite server. The Windows menu builds an
+unpackaged executable. See the [release instructions](apps/windows/README.md#prepare-a-release)
+for MSIX packages.
+
 ## Run the web app
 
 Install Node.js 24 LTS, then run these commands from the repository root.
