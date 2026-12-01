@@ -135,10 +135,15 @@ internal sealed class SettingsDialog : ContentDialog
 
     private void ResetOptions(ComboBox selector, int selected, params string[] keys)
     {
-        selector.Items.Clear();
-        foreach (var key in keys)
-            selector.Items.Add(new ComboBoxItem { Content = text[key] });
-        selector.SelectedIndex = selected;
+        for (var index = 0; index < keys.Length; index++)
+        {
+            if (index == selector.Items.Count)
+                selector.Items.Add(new ComboBoxItem { Content = text[keys[index]] });
+            else
+                ((ComboBoxItem)selector.Items[index]).Content = text[keys[index]];
+        }
+        if (selector.SelectedIndex != selected)
+            selector.SelectedIndex = selected;
     }
 
     private void ChangePreferences()
