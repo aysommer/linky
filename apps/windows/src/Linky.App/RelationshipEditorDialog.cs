@@ -27,6 +27,7 @@ internal sealed class RelationshipEditorDialog : ContentDialog
 
     public RelationshipEditorDialog(RelationshipBook book, RelationshipCategory initialCategory, Relationship? original, AppText text)
     {
+        Style = Appearance.Resource<Style>("LinkyDialogStyle");
         this.book = book;
         this.original = original;
         this.text = text;
@@ -72,7 +73,7 @@ internal sealed class RelationshipEditorDialog : ContentDialog
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = new StackPanel
             {
-                Spacing = 12,
+                Spacing = Appearance.Resource<double>("LinkyFieldGap"),
                 Children = { name, category, kinship, branch, year, error },
             },
         };

@@ -233,6 +233,7 @@ public sealed partial class MainWindow : Window
         {
             Text = name,
             TextTrimming = TextTrimming.CharacterEllipsis,
+            Style = Appearance.Resource<Style>("LinkyTextStyle"),
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
         });
 
@@ -249,11 +250,10 @@ public sealed partial class MainWindow : Window
             {
                 Content = labels,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(12, 6, 12, 6),
                 Background = WindowRoot.Background,
                 BorderBrush = GraphFrame.BorderBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                BorderThickness = GraphFrame.BorderThickness,
+                CornerRadius = GraphFrame.CornerRadius,
                 ContextFlyout = CreateRelationshipMenu(person),
             };
             button.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
@@ -268,8 +268,8 @@ public sealed partial class MainWindow : Window
                 Child = labels,
                 Background = WindowRoot.Background,
                 BorderBrush = GraphFrame.BorderBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                BorderThickness = GraphFrame.BorderThickness,
+                CornerRadius = GraphFrame.CornerRadius,
             };
             AutomationProperties.SetName(card, name);
         }
@@ -343,6 +343,7 @@ public sealed partial class MainWindow : Window
         {
             var confirmation = new ContentDialog
             {
+                Style = Appearance.Resource<Style>("LinkyDialogStyle"),
                 XamlRoot = WindowRoot.XamlRoot,
                 RequestedTheme = preferences.Theme.ToElementTheme(),
                 Language = text.LanguageTag,
@@ -372,9 +373,8 @@ public sealed partial class MainWindow : Window
         labels.Children.Add(new TextBlock
         {
             Text = text,
-            FontSize = 12,
+            Style = Appearance.Resource<Style>("LinkyCaptionStyle"),
             TextTrimming = TextTrimming.CharacterEllipsis,
-            Foreground = GraphSecondaryText.Foreground,
         });
 
     private void FitView(object sender, RoutedEventArgs args) => CenterView(fitZoom);

@@ -32,7 +32,11 @@ internal sealed class SettingsDialog : ContentDialog
     private readonly Button export = new();
     private readonly InfoBar status = new() { IsClosable = false };
     private readonly TextBlock confirmationText = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly StackPanel confirmation = new() { Spacing = 8, Visibility = Visibility.Collapsed };
+    private readonly StackPanel confirmation = new()
+    {
+        Spacing = Appearance.Resource<double>("LinkyInlineGap"),
+        Visibility = Visibility.Collapsed,
+    };
     private IReadOnlyList<Relationship>? pending;
     private bool busy;
     private string? pendingName;
@@ -45,6 +49,7 @@ internal sealed class SettingsDialog : ContentDialog
     public SettingsDialog(Window owner, RelationshipBook book, AppText text, AppPreferences preferences,
         Action<AppPreferences> savePreferences)
     {
+        Style = Appearance.Resource<Style>("LinkyDialogStyle");
         this.owner = owner;
         this.book = book;
         this.text = text;
@@ -71,7 +76,7 @@ internal sealed class SettingsDialog : ContentDialog
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = new StackPanel
             {
-                Spacing = 16,
+                Spacing = Appearance.Resource<double>("LinkySectionGap"),
                 Children =
                 {
                     Section(appearanceHeading, theme, language),
@@ -87,13 +92,16 @@ internal sealed class SettingsDialog : ContentDialog
 
     private static TextBlock Heading() => new()
     {
-        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-        FontSize = 16,
+        Style = Appearance.Resource<Style>("LinkySectionTitleStyle"),
     };
 
     private static StackPanel Actions(params Button[] buttons)
     {
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = Appearance.Resource<double>("LinkyInlineGap"),
+        };
         foreach (var button in buttons)
             actions.Children.Add(button);
         return actions;
@@ -101,7 +109,7 @@ internal sealed class SettingsDialog : ContentDialog
 
     private static StackPanel Section(params UIElement[] elements)
     {
-        var section = new StackPanel { Spacing = 8 };
+        var section = new StackPanel { Spacing = Appearance.Resource<double>("LinkyInlineGap") };
         foreach (var element in elements)
             section.Children.Add(element);
         return section;
