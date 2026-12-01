@@ -25,7 +25,11 @@ function Find-Element($property, [string]$value, [bool]$required = $true) {
     $condition = [System.Windows.Automation.AndCondition]::new($conditions)
     for ($index = 0; $index -lt 40; $index++) {
         $app.Refresh()
-        if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode)." }
+        if ($app.HasExited) {
+            $failure = Join-Path ([System.IO.Path]::GetTempPath()) 'linky-graph-startup.txt'
+            if (Test-Path $failure) { Get-Content $failure | Out-Host }
+            throw "Linky exited with code $($app.ExitCode)."
+        }
         $element = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
             [System.Windows.Automation.TreeScope]::Descendants, $condition)
         if ($null -ne $element) { return $element }
