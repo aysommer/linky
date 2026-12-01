@@ -36,11 +36,38 @@ function Sign-Package([string] $Path) {
     & $signTool @signArgs $Path
 }
 
+function Add-RuntimeManifestExtensions([xml] $Manifest, [string] $Payload) {
+    $assetsPath = Join-Path (Split-Path $project) 'obj/project.assets.json'
+    $assets = Get-Content $assetsPath -Raw | ConvertFrom-Json -AsHashtable
+    $extensions = $Manifest.CreateElement('Extensions', $Manifest.Package.NamespaceURI)
+    foreach ($library in $assets.libraries.Values) {
+        if ($library.type -ne 'package' -or $library.path -notlike 'microsoft.windowsappsdk.*/*') { continue }
+        foreach ($folder in $assets.packageFolders.Keys) {
+            $fragment = Join-Path $folder "$($library.path)/runtimes-framework/package.appxfragment"
+            if (-not (Test-Path $fragment)) { continue }
+            [xml] $sdkManifest = Get-Content $fragment -Raw
+            foreach ($extension in $sdkManifest.Fragment.Extensions.Extension) {
+                if ($extension.Category -ne 'windows.activatableClass.inProcessServer') { continue }
+                if (Test-Path (Join-Path $Payload $extension.InProcessServer.Path)) {
+                    $extensions.AppendChild($Manifest.ImportNode($extension, $true)) | Out-Null
+                }
+            }
+            break
+        }
+    }
+
+    if (-not ($extensions.InnerXml.Contains('ActivatableClassId="Microsoft.UI.Xaml.Application"'))) {
+        throw 'The packaged WinUI runtime requires its Windows App SDK activation entries.'
+    }
+    $Manifest.Package.AppendChild($extensions) | Out-Null
+}
+
 function Pack-Architecture([string] $Payload, [string] $Architecture, [version] $PackageVersion, [string] $Destination) {
     [xml] $manifest = Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw
     $manifest.Package.Identity.ProcessorArchitecture = $Architecture
     $manifest.Package.Identity.Version = $PackageVersion.ToString()
     $manifest.Package.Identity.Publisher = $Certificate.Subject
+    Add-RuntimeManifestExtensions $manifest $Payload
     $manifest.Save((Join-Path $Payload 'AppxManifest.xml'))
     & $makeAppx pack /d $Payload /p $Destination /o
     Sign-Package $Destination
@@ -50,8 +77,9 @@ try {
     foreach ($architecture in 'x64', 'arm64') {
         $platform = if ($architecture -eq 'x64') { 'x64' } else { 'ARM64' }
         $payload = Join-Path $scratch $architecture
-        & dotnet publish $project --configuration Release -p:Platform=$platform -r "win-$architecture" --self-contained true -o $payload
+        & dotnet publish $project --configuration Release -p:Platform=$platform -r "win-$architecture" -p:WindowsAppSdkUndockedRegFreeWinRTInitialize=false --self-contained true -o $payload
         Copy-Item (Join-Path $PSScriptRoot 'Assets') -Destination $payload -Recurse
+        Copy-Item (Join-Path $PSScriptRoot '../../../LICENSE') -Destination $payload
         $packageName = "Linky-$architecture.msix"
         $packagePath = Join-Path $packages.FullName $packageName
         Pack-Architecture $payload $architecture $Version $packagePath
