@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -63,6 +64,24 @@ try {
     if (-not (Test-Path (Join-Path $exe.DirectoryName 'Assets/Fonts/Geist.ttf'))) {
         throw 'Geist was not copied to the build output.'
     }
+    $iconPath = Join-Path $exe.DirectoryName 'Assets/Linky.ico'
+    $fileIcon = [System.Drawing.Icon]::new($iconPath, 32, 32)
+    $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe.FullName)
+    $expectedIcon = $fileIcon.ToBitmap()
+    $actualIcon = $exeIcon.ToBitmap()
+    try {
+        $x = [int]($actualIcon.Width / 2)
+        $y = [int]($actualIcon.Height / 2)
+        $expectedColor = $expectedIcon.GetPixel(16,16)
+        $actualColor = $actualIcon.GetPixel($x,$y)
+        if ($actualColor.ToArgb() -ne $expectedColor.ToArgb()) { throw 'The executable icon differs from Linky.ico.' }
+    } finally {
+        $expectedIcon.Dispose()
+        $actualIcon.Dispose()
+        $fileIcon.Dispose()
+        $exeIcon.Dispose()
+    }
+
     $me = (Find-Element $name 'Me').Current.BoundingRectangle
     Invoke-Element (Find-Element $name 'Zoom in')
     Start-Sleep -Milliseconds 250
