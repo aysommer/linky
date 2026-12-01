@@ -13,10 +13,11 @@ namespace Linky.App;
 
 public sealed partial class MainWindow : Window
 {
-    private const double CardWidth = 176;
-    private const double CardHeight = 84;
-    private const double MeWidth = 80;
-    private const double MeHeight = 44;
+    private const double CardWidth = 160;
+    private const double GraphDotGap = 24;
+    private Point graphOrigin;
+    private Size dotViewport;
+    private double dotSpacing;
     private readonly RelationshipBook book;
     private readonly AppPreferencesStorage preferencesStorage;
     private readonly AppText text = new();
@@ -98,19 +99,38 @@ public sealed partial class MainWindow : Window
         WindowRoot.RequestedTheme = preferences.Theme.ToElementTheme();
         WindowRoot.Language = text.LanguageTag;
         SettingsButton.Content = text["Settings"];
-        AddRelativeButton.Content = text["AddRelative"];
-        AddFriendButton.Content = text["AddFriend"];
-        AddAcquaintanceButton.Content = text["AddAcquaintance"];
+        AddRelativeLabel.Text = text["AddRelative"];
+        AddFriendLabel.Text = text["AddFriend"];
+        AddAcquaintanceLabel.Text = text["AddAcquaintance"];
+        AutomationProperties.SetName(AddRelativeButton, AddRelativeLabel.Text);
+        AutomationProperties.SetName(AddFriendButton, AddFriendLabel.Text);
+        AutomationProperties.SetName(AddAcquaintanceButton, AddAcquaintanceLabel.Text);
         FamilyLayerButton.Content = text["Relatives"];
         SocialLayerButton.Content = text["Social"];
-        FitButton.Content = text["Fit"];
+        SetZoomLabel(FitButton, text["Fit"]);
         AutomationProperties.SetName(Layers, text["Layer"]);
         AutomationProperties.SetName(GraphScroll, text["Graph"]);
-        AutomationProperties.SetName(ZoomInButton, text["ZoomIn"]);
-        AutomationProperties.SetName(ZoomOutButton, text["ZoomOut"]);
+        SetZoomLabel(ZoomInButton, text["ZoomIn"]);
+        SetZoomLabel(ZoomOutButton, text["ZoomOut"]);
         if (StorageStatus.Tag is string error)
             StorageStatus.Message = text[error];
         RenderGraph();
+    }
+
+    private static void SetZoomLabel(Button button, string label)
+    {
+        AutomationProperties.SetName(button, label);
+        ToolTipService.SetToolTip(button, label);
+    }
+
+    private void WindowSizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        if (Header is null || MainContent is null)
+            return;
+
+        var gutter = Math.Clamp(args.NewSize.Width * 0.04, 16, 48);
+        Header.Padding = new Thickness(gutter, 12, gutter, 12);
+        MainContent.Padding = new Thickness(gutter);
     }
 
     private void ShowStorageError(string key)
@@ -130,11 +150,57 @@ public sealed partial class MainWindow : Window
         AddSocialButtons.Visibility = social ? Visibility.Visible : Visibility.Collapsed;
         RenderGraph();
     }
-    private void ViewportChanged(object sender, SizeChangedEventArgs args) => RenderGraph();
+
+    private void ViewportChanged(object sender, SizeChangedEventArgs args)
+    {
+        if (GraphViewport is null)
+            return;
+
+        GraphViewport.Clip = new RectangleGeometry { Rect = new Rect(0, 0, args.NewSize.Width, args.NewSize.Height) };
+        RenderGraph();
+    }
+
+    private void ViewChanged(object sender, ScrollViewerViewChangedEventArgs args) => UpdateGraphViewport();
+
+    private void UpdateGraphViewport()
+    {
+        if (GraphDots is null || ZoomInButton is null || ZoomOutButton is null)
+            return;
+
+        var zoom = GraphScroll.ZoomFactor;
+        var spacing = GraphDotGap * zoom;
+        ZoomInButton.IsEnabled = zoom < GraphScroll.MaxZoomFactor;
+        ZoomOutButton.IsEnabled = zoom > GraphScroll.MinZoomFactor;
+        GraphDots.Visibility = spacing >= 6 ? Visibility.Visible : Visibility.Collapsed;
+        if (GraphDots.Visibility == Visibility.Collapsed)
+            return;
+
+        var viewport = new Size(GraphScroll.ActualWidth, GraphScroll.ActualHeight);
+        if (dotSpacing != spacing || dotViewport != viewport)
+        {
+            var dots = new GeometryGroup();
+            var radius = 0.6 * zoom;
+            for (var y = spacing; y <= viewport.Height + 2 * spacing; y += spacing)
+            {
+                for (var x = spacing; x <= viewport.Width + 2 * spacing; x += spacing)
+                    dots.Children.Add(new EllipseGeometry { Center = new Point(x, y), RadiusX = radius, RadiusY = radius });
+            }
+            GraphDots.Data = dots;
+            dotSpacing = spacing;
+            dotViewport = viewport;
+        }
+
+        DotsTranslation.X = DotOffset(graphOrigin.X * zoom - GraphScroll.HorizontalOffset, spacing);
+        DotsTranslation.Y = DotOffset(graphOrigin.Y * zoom - GraphScroll.VerticalOffset, spacing);
+    }
+
+    private static double DotOffset(double position, double spacing) =>
+        (position % spacing + spacing) % spacing - spacing;
+
 
     private void RenderGraph()
     {
-        if (GraphCanvas is null || WindowRoot is null || GraphFrame is null || GraphSecondaryText is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
+        if (GraphCanvas is null || WindowRoot is null || GraphFrame is null || FitButton is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
             return;
 
         var graph = RelationshipGraphLayout.Create(book.People,
@@ -146,96 +212,88 @@ public sealed partial class MainWindow : Window
         var viewportWidth = GraphScroll.ActualWidth;
         var viewportHeight = GraphScroll.ActualHeight;
 
-        fitZoom = Math.Clamp(Math.Min(viewportWidth / (right - left + 56), viewportHeight / (bottom - top + 56)),
-            GraphScroll.MinZoomFactor, 1);
-        var paddingX = viewportWidth / fitZoom;
-        var paddingY = viewportHeight / fitZoom;
-        var origin = new Point(paddingX - left, paddingY - top);
+        fitZoom = Math.Clamp(Math.Min(viewportWidth / (right - left), viewportHeight / (bottom - top)) / 1.1,
+            GraphScroll.MinZoomFactor, GraphScroll.MaxZoomFactor);
+        var paddingX = viewportWidth / Math.Min(fitZoom, 1);
+        var paddingY = viewportHeight / Math.Min(fitZoom, 1);
+        graphOrigin = new Point(paddingX - left, paddingY - top);
         GraphCanvas.Width = right - left + 2 * paddingX;
         GraphCanvas.Height = bottom - top + 2 * paddingY;
         GraphCanvas.Children.Clear();
 
         foreach (var edge in graph.Edges)
-            AddEdge(edge, origin);
+            AddEdge(edge);
 
         foreach (var node in graph.Nodes)
-            AddCard(node, origin);
+            AddCard(node);
 
         GraphCanvas.DispatcherQueue.TryEnqueue(() =>
         {
             GraphScroll.UpdateLayout();
-            CenterView(fitZoom);
+            CenterView(Math.Min(fitZoom, 1));
+            UpdateGraphViewport();
         });
     }
 
-    private static Size SizeOf(GraphNode node) =>
-        node.Person is null ? new Size(MeWidth, MeHeight) : new Size(CardWidth, CardHeight);
-
-    private void AddEdge(GraphEdge edge, Point origin)
+    private static Size SizeOf(GraphNode node) => node.Person switch
     {
-        var source = new Point(origin.X + edge.Source.Center.X, origin.Y + edge.Source.Center.Y);
-        var target = new Point(origin.X + edge.Target.Center.X, origin.Y + edge.Target.Center.Y);
-        var points = new PointCollection();
-        if (edge.Style == GraphEdgeStyle.Straight)
-        {
-            points.Add(CardEdge(source, target, SizeOf(edge.Source)));
-            points.Add(CardEdge(target, source, SizeOf(edge.Target)));
-        }
-        else
+        null => new Size(72, 43),
+        { Category: RelationshipCategory.Relative, KinshipType: not null } => new Size(CardWidth, 84),
+        { Category: RelationshipCategory.Relative, KinshipLabel: not null } => new Size(CardWidth, 84),
+        { MeetingYear: not null } => new Size(CardWidth, 84),
+        _ => new Size(CardWidth, 64),
+    };
+
+    private void AddEdge(GraphEdge edge)
+    {
+        var source = new Point(graphOrigin.X + edge.Source.Center.X, graphOrigin.Y + edge.Source.Center.Y);
+        var target = new Point(graphOrigin.X + edge.Target.Center.X, graphOrigin.Y + edge.Target.Center.Y);
+        var figure = new PathFigure { StartPoint = source };
+        if (edge.Style != GraphEdgeStyle.Straight)
         {
             source.Y += SizeOf(edge.Source).Height / 2;
             target.Y -= SizeOf(edge.Target).Height / 2;
-            var midpoint = (source.Y + target.Y) / 2;
-            if (edge.Style == GraphEdgeStyle.UnassignedBranch)
+            figure.StartPoint = source;
+            var middle = (source.Y + target.Y) / 2;
+            var bend = Math.Min(5, Math.Min(Math.Abs(target.X - source.X) / 2, Math.Abs(target.Y - source.Y) / 2));
+            if (bend > 0)
             {
-                var towardMe = edge.Source.Person is null ? 1 : -1;
-                var meEdge = towardMe > 0 ? source.Y : target.Y;
-                const double nearestGenerationGap = 48;
-                midpoint = meEdge + towardMe * nearestGenerationGap;
+                var horizontal = Math.Sign(target.X - source.X) * bend;
+                var vertical = Math.Sign(target.Y - source.Y) * bend;
+                figure.Segments.Add(new LineSegment { Point = new Point(source.X, middle - vertical) });
+                figure.Segments.Add(new QuadraticBezierSegment
+                {
+                    Point1 = new Point(source.X, middle),
+                    Point2 = new Point(source.X + horizontal, middle),
+                });
+                figure.Segments.Add(new LineSegment { Point = new Point(target.X - horizontal, middle) });
+                figure.Segments.Add(new QuadraticBezierSegment
+                {
+                    Point1 = new Point(target.X, middle),
+                    Point2 = new Point(target.X, middle + vertical),
+                });
             }
-            points.Add(source);
-            points.Add(new Point(source.X, midpoint));
-            points.Add(new Point(target.X, midpoint));
-            points.Add(target);
         }
-
-        var line = new Polyline
+        figure.Segments.Add(new LineSegment { Point = target });
+        var path = new Microsoft.UI.Xaml.Shapes.Path
         {
-            Points = points,
-            Stroke = GraphSecondaryText.Foreground,
+            Data = new PathGeometry { Figures = { figure } },
+            Stroke = GraphEdgeColor.Stroke,
             StrokeThickness = 1,
             IsHitTestVisible = false,
         };
         if (edge.Style == GraphEdgeStyle.UnassignedBranch)
-            line.StrokeDashArray = new DoubleCollection { 5, 4 };
-        GraphCanvas.Children.Add(line);
+            path.StrokeDashArray = new DoubleCollection { 5, 4 };
+        GraphCanvas.Children.Add(path);
     }
 
-    private static Point CardEdge(Point center, Point other, Size card)
-    {
-        var dx = other.X - center.X;
-        var dy = other.Y - center.Y;
-        var scale = Math.Max(Math.Abs(dx) / (card.Width / 2), Math.Abs(dy) / (card.Height / 2));
-        return scale == 0 ? center : new Point(center.X + dx / scale, center.Y + dy / scale);
-    }
-
-    private void AddCard(GraphNode node, Point origin)
+    private void AddCard(GraphNode node)
     {
         var size = SizeOf(node);
-        var labels = new StackPanel
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = node.Person is null ? HorizontalAlignment.Center : HorizontalAlignment.Stretch,
-            Spacing = 2,
-        };
         var name = node.Person?.DisplayName ?? text["Me"];
-        labels.Children.Add(new TextBlock
-        {
-            Text = name,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Style = Appearance.Resource<Style>("LinkyTextStyle"),
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-        });
+        var nameLabel = CardLabel(name);
+        nameLabel.FontSize = 16;
+        nameLabel.FontWeight = Microsoft.UI.Text.FontWeights.Bold;
 
         FrameworkElement card;
         if (node.Person is { } person)
@@ -243,17 +301,34 @@ public sealed partial class MainWindow : Window
             var detail = person.Category == RelationshipCategory.Relative
                 ? RelationshipLabels.Kinship(text, person)
                 : person.MeetingYear is { } year ? text.Format("Met", year) : null;
-            AddCardDetail(labels, text[person.Category.ToString()]);
+            var labels = new StackPanel
+            {
+                Margin = new Thickness(15, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Spacing = 3.2,
+                Children = { nameLabel, CardLabel(text[person.Category.ToString()]) },
+            };
             if (!string.IsNullOrWhiteSpace(detail))
-                AddCardDetail(labels, detail);
+                labels.Children.Add(CardLabel(detail));
+            var accent = new Border
+            {
+                Width = 4,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                CornerRadius = new CornerRadius(8, 0, 0, 8),
+                Background = person.Category switch
+                {
+                    RelationshipCategory.Relative => RelativeDot.Fill,
+                    RelationshipCategory.Friend => FriendDot.Fill,
+                    _ => AcquaintanceDot.Fill,
+                },
+                IsHitTestVisible = false,
+            };
             var button = new Button
             {
-                Content = labels,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Background = WindowRoot.Background,
-                BorderBrush = GraphFrame.BorderBrush,
-                BorderThickness = GraphFrame.BorderThickness,
-                CornerRadius = GraphFrame.CornerRadius,
+                Style = Appearance.Resource<Style>("LinkyGraphButtonStyle"),
+                Content = new Grid { Children = { accent, labels } },
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
                 ContextFlyout = CreateRelationshipMenu(person),
             };
             button.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
@@ -263,29 +338,37 @@ public sealed partial class MainWindow : Window
         }
         else
         {
+            nameLabel.Foreground = GraphFrame.Background;
+            nameLabel.HorizontalAlignment = HorizontalAlignment.Center;
+            nameLabel.VerticalAlignment = VerticalAlignment.Center;
             card = new Border
             {
-                Child = labels,
-                Background = WindowRoot.Background,
-                BorderBrush = GraphFrame.BorderBrush,
-                BorderThickness = GraphFrame.BorderThickness,
-                CornerRadius = GraphFrame.CornerRadius,
+                Child = nameLabel,
+                Background = Brand.Foreground,
+                CornerRadius = new CornerRadius(8),
             };
             AutomationProperties.SetName(card, name);
         }
 
         card.Width = size.Width;
         card.Height = size.Height;
-        Canvas.SetLeft(card, origin.X + node.Center.X - size.Width / 2);
-        Canvas.SetTop(card, origin.Y + node.Center.Y - size.Height / 2);
+        Canvas.SetLeft(card, graphOrigin.X + node.Center.X - size.Width / 2);
+        Canvas.SetTop(card, graphOrigin.Y + node.Center.Y - size.Height / 2);
         GraphCanvas.Children.Add(card);
     }
 
+    private static TextBlock CardLabel(string text) => new()
+    {
+        Text = text,
+        Style = Appearance.Resource<Style>("LinkyTextStyle"),
+        TextTrimming = TextTrimming.CharacterEllipsis,
+    };
+
     private MenuFlyout CreateRelationshipMenu(Relationship person)
     {
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout { MenuFlyoutPresenterStyle = Appearance.Resource<Style>("LinkyGraphMenuStyle") };
         var edit = new MenuFlyoutItem { Text = text["Edit"] };
-        var delete = new MenuFlyoutItem { Text = text["Delete"] };
+        var delete = new MenuFlyoutItem { Text = text["Delete"], Foreground = GraphDangerColor.Fill };
         edit.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
         delete.Click += async (_, _) => await DeleteRelationshipAsync(person);
         menu.Items.Add(edit);
@@ -369,17 +452,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void AddCardDetail(StackPanel labels, string text) =>
-        labels.Children.Add(new TextBlock
-        {
-            Text = text,
-            Style = Appearance.Resource<Style>("LinkyCaptionStyle"),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        });
-
     private void FitView(object sender, RoutedEventArgs args) => CenterView(fitZoom);
-    private void ZoomIn(object sender, RoutedEventArgs args) => ZoomBy(1.25);
-    private void ZoomOut(object sender, RoutedEventArgs args) => ZoomBy(0.8);
+    private void ZoomIn(object sender, RoutedEventArgs args) => ZoomBy(Math.Sqrt(2));
+    private void ZoomOut(object sender, RoutedEventArgs args) => ZoomBy(1 / Math.Sqrt(2));
 
     private void CenterView(double zoom) =>
         ChangeViewAround(GraphCanvas.Width / 2, GraphCanvas.Height / 2, zoom);

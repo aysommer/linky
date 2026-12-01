@@ -2,87 +2,113 @@
     x:Class="Linky.App.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Linky.App"
     Title="Linky">
-    <Grid x:Name="WindowRoot"
-          Padding="{StaticResource LinkyPagePadding}"
-          RowSpacing="{StaticResource LinkyFieldGap}"
-          Background="{ThemeResource LinkyPageBrush}">
+    <Grid x:Name="WindowRoot" SizeChanged="WindowSizeChanged" Background="{ThemeResource LinkyPageBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="{StaticResource LinkyInlineGap}">
-            <Grid ColumnSpacing="{StaticResource LinkyFieldGap}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Button x:Name="AddRelativeButton"
-                        Content="Add relative"
-                        Style="{StaticResource LinkyPrimaryButtonStyle}"
-                        AutomationProperties.AutomationId="AddRelative"
-                        Click="AddRelative" />
-                <StackPanel x:Name="AddSocialButtons"
-                            Orientation="Horizontal"
-                            Visibility="Collapsed">
-                    <Button x:Name="AddFriendButton" Content="Add friend"
-                            CornerRadius="{StaticResource LinkyLeadingCornerRadius}"
-                            AutomationProperties.AutomationId="AddFriend"
-                            Click="AddFriend" />
-                    <Button x:Name="AddAcquaintanceButton" Content="Add acquaintance"
-                            CornerRadius="{StaticResource LinkyTrailingCornerRadius}"
-                            Margin="{StaticResource LinkyJoinedBorderMargin}"
-                            AutomationProperties.AutomationId="AddAcquaintance"
-                            Click="AddAcquaintance" />
-                </StackPanel>
-                <Button x:Name="SettingsButton" Grid.Column="1" Content="Settings" Click="OpenSettings" />
+        <Border x:Name="Header" MinHeight="64" Padding="16,12" Background="{ThemeResource LinkySurfaceBrush}"
+                BorderThickness="0,0,0,1" BorderBrush="{ThemeResource LinkyBorderBrush}">
+            <Grid>
+                <TextBlock x:Name="Brand" Text="Linky" FontFamily="{StaticResource LinkyUIFont}" FontSize="20"
+                           FontWeight="SemiBold" CharacterSpacing="-60" Foreground="{ThemeResource LinkyInkBrush}"
+                           VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+                <Button x:Name="SettingsButton" Content="Settings"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="OpenSettings" />
             </Grid>
-            <InfoBar x:Name="StorageStatus" Severity="Error" IsClosable="False" />
-            <RadioButtons x:Name="Layers"
-                          MaxColumns="2"
-                          SelectedIndex="0"
-                          MinWidth="0"
-                          AutomationProperties.Name="Relationship layer"
-                          SelectionChanged="LayerChanged">
-                <RadioButton x:Name="FamilyLayerButton" Content="Relatives" />
-                <RadioButton x:Name="SocialLayerButton" Content="Friends and acquaintances" />
-            </RadioButtons>
-            <StackPanel Orientation="Horizontal"
-                        Spacing="{StaticResource LinkyInlineGap}">
-                <Button x:Name="ZoomOutButton" Content="−" AutomationProperties.Name="Zoom out" Click="ZoomOut" />
-                <Button x:Name="ZoomInButton" Content="+" AutomationProperties.Name="Zoom in" Click="ZoomIn" />
-                <Button x:Name="FitButton" Content="Fit view" Click="FitView" />
-            </StackPanel>
-        </StackPanel>
-
-        <TextBlock x:Name="GraphSecondaryText"
-                   Visibility="Collapsed"
-                   Foreground="{ThemeResource LinkyMutedBrush}" />
-
-        <Border x:Name="GraphFrame"
-                Grid.Row="1"
-                CornerRadius="{StaticResource OverlayCornerRadius}"
-                BorderThickness="{StaticResource LinkyOutlineThickness}"
-                BorderBrush="{ThemeResource LinkyBorderBrush}"
-                Background="{ThemeResource LinkySurfaceBrush}">
-            <ScrollViewer x:Name="GraphScroll"
-                          HorizontalScrollMode="Enabled"
-                          VerticalScrollMode="Enabled"
-                          HorizontalScrollBarVisibility="Hidden"
-                          VerticalScrollBarVisibility="Hidden"
-                          ZoomMode="Enabled"
-                          MaxZoomFactor="3"
-                          AutomationProperties.Name="Relationship graph"
-                          SizeChanged="ViewportChanged">
-                <Canvas x:Name="GraphCanvas"
-                        Background="Transparent"
-                        PointerPressed="PanStarted"
-                        PointerMoved="PanMoved"
-                        PointerReleased="PanEnded"
-                        PointerCanceled="PanEnded"
-                        PointerCaptureLost="PanCaptureLost" />
-            </ScrollViewer>
         </Border>
+
+        <Grid x:Name="MainContent" Grid.Row="1" MaxWidth="1600" Padding="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <local:GraphToolbar Margin="0,0,0,16">
+                <Grid>
+                    <Button x:Name="AddRelativeButton" AutomationProperties.AutomationId="AddRelative" Click="AddRelative">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse x:Name="RelativeDot" Width="8" Height="8" Fill="{ThemeResource LinkyRelativeBrush}"
+                                     AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock x:Name="AddRelativeLabel" Text="Add relative" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel x:Name="AddSocialButtons" Orientation="Horizontal" Visibility="Collapsed">
+                        <Button x:Name="AddFriendButton" CornerRadius="{StaticResource LinkyLeadingCornerRadius}"
+                                AutomationProperties.AutomationId="AddFriend" Click="AddFriend">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse x:Name="FriendDot" Width="8" Height="8" Fill="{ThemeResource LinkyFriendBrush}"
+                                         AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="AddFriendLabel" Text="Add friend" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="AddAcquaintanceButton"
+                                CornerRadius="{StaticResource LinkyTrailingCornerRadius}"
+                                Margin="{StaticResource LinkyJoinedBorderMargin}"
+                                AutomationProperties.AutomationId="AddAcquaintance" Click="AddAcquaintance">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse x:Name="AcquaintanceDot" Width="8" Height="8" Fill="{ThemeResource LinkyAcquaintanceBrush}"
+                                         AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="AddAcquaintanceLabel" Text="Add acquaintance" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <Border Padding="3" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource LinkyBorderBrush}"
+                        Background="{ThemeResource LinkyPageBrush}">
+                    <RadioButtons x:Name="Layers" Style="{StaticResource LinkyLayerSwitchStyle}" MinWidth="0" SelectedIndex="0"
+                                  AutomationProperties.Name="Relationship layer" SelectionChanged="LayerChanged">
+                        <RadioButton x:Name="FamilyLayerButton" Content="Relatives" Style="{StaticResource LinkyLayerOptionStyle}" />
+                        <RadioButton x:Name="SocialLayerButton" Content="Friends and acquaintances" Style="{StaticResource LinkyLayerOptionStyle}" />
+                    </RadioButtons>
+                </Border>
+            </local:GraphToolbar>
+
+            <InfoBar x:Name="StorageStatus" Grid.Row="1" Severity="Error" IsClosable="False" />
+
+            <Border x:Name="GraphFrame" Grid.Row="2" CornerRadius="12"
+                    BorderThickness="1" BorderBrush="{ThemeResource LinkyBorderBrush}"
+                    Background="{ThemeResource LinkySurfaceBrush}">
+                <Grid x:Name="GraphViewport">
+                    <Path x:Name="GraphEdgeColor" Stroke="{ThemeResource LinkyGraphEdgeBrush}" Visibility="Collapsed" />
+                    <Path x:Name="GraphDangerColor" Fill="{ThemeResource LinkyDangerBrush}" Visibility="Collapsed" />
+                    <Path x:Name="GraphDots" Fill="{ThemeResource LinkyGraphDotsBrush}" IsHitTestVisible="False"
+                          HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <Path.RenderTransform><TranslateTransform x:Name="DotsTranslation" /></Path.RenderTransform>
+                    </Path>
+                    <ScrollViewer x:Name="GraphScroll"
+                                  HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
+                                  ZoomMode="Enabled" MinZoomFactor="0.05" MaxZoomFactor="2"
+                                  AutomationProperties.Name="Relationship graph"
+                                  SizeChanged="ViewportChanged" ViewChanged="ViewChanged">
+                        <Canvas x:Name="GraphCanvas" Background="Transparent"
+                                PointerPressed="PanStarted" PointerMoved="PanMoved" PointerReleased="PanEnded"
+                                PointerCanceled="PanEnded" PointerCaptureLost="PanCaptureLost" />
+                    </ScrollViewer>
+                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="15"
+                                Background="{ThemeResource LinkySurfaceBrush}"
+                                AutomationProperties.Name="Graph controls">
+                        <Button x:Name="ZoomInButton" Style="{StaticResource LinkyZoomButtonStyle}"
+                                AutomationProperties.Name="Zoom in" Click="ZoomIn">
+                            <PathIcon Width="12" Height="12" Data="M12,6.8 H6.8 V12 H5.2 V6.8 H0 V5.2 H5.2 V0 H6.8 V5.2 H12 Z" />
+                        </Button>
+                        <Button x:Name="ZoomOutButton" Style="{StaticResource LinkyZoomButtonStyle}"
+                                AutomationProperties.Name="Zoom out" Click="ZoomOut">
+                            <PathIcon Width="12" Height="2" Data="M0,0 H12 V1.6 H0 Z" />
+                        </Button>
+                        <Button x:Name="FitButton" Style="{StaticResource LinkyZoomButtonStyle}" BorderThickness="0"
+                                AutomationProperties.Name="Fit view" Click="FitView">
+                            <PathIcon Width="12" Height="12"
+                                      Data="M0,4 V0 H4 V1.4 H1.4 V4 Z M8,0 H12 V4 H10.6 V1.4 H8 Z M12,8 V12 H8 V10.6 H10.6 V8 Z M4,12 H0 V8 H1.4 V10.6 H4 Z" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

@@ -31,9 +31,7 @@ public static class RelationshipGraphLayout
 
     private static void LayoutSocial(Relationship[] people, GraphNode me, List<GraphNode> nodes, List<GraphEdge> edges)
     {
-        var radius = people.Length < 2
-            ? MinimumSocialRadius
-            : Math.Max(MinimumSocialRadius, NodeSpacing / (2 * Math.Sin(Math.PI / people.Length)));
+        var radius = Math.Max(MinimumSocialRadius, people.Length * NodeSpacing / (2 * Math.PI));
 
         for (var index = 0; index < people.Length; index++)
         {

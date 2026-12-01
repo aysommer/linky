@@ -6,8 +6,14 @@
             <SolidColorBrush x:Key="LinkyPageBrush" Color="#FAFAFA" />
             <SolidColorBrush x:Key="LinkySurfaceBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="LinkyInkBrush" Color="#171717" />
-            <SolidColorBrush x:Key="LinkyMutedBrush" Color="#626262" />
-            <SolidColorBrush x:Key="LinkyBorderBrush" Color="#D4D4D4" />
+            <SolidColorBrush x:Key="LinkyMutedBrush" Color="#666666" />
+            <SolidColorBrush x:Key="LinkyBorderBrush" Color="#E5E5E5" />
+            <SolidColorBrush x:Key="LinkyGraphDotsBrush" Color="#DDDDDD" />
+            <SolidColorBrush x:Key="LinkyGraphEdgeBrush" Color="#777777" />
+            <SolidColorBrush x:Key="LinkyRelativeBrush" Color="#A63E58" />
+            <SolidColorBrush x:Key="LinkyFriendBrush" Color="#285CB6" />
+            <SolidColorBrush x:Key="LinkyAcquaintanceBrush" Color="#226E59" />
+            <SolidColorBrush x:Key="LinkyDangerBrush" Color="#C01C28" />
             <SolidColorBrush x:Key="LinkyOutlineBrush" Color="#898989" />
             <SolidColorBrush x:Key="LinkyHoverBrush" Color="#F2F2F2" />
             <SolidColorBrush x:Key="LinkyPressedBrush" Color="#E8E8E8" />
@@ -92,6 +98,12 @@
             <SolidColorBrush x:Key="LinkyInkBrush" Color="#EDEDED" />
             <SolidColorBrush x:Key="LinkyMutedBrush" Color="#A1A1A1" />
             <SolidColorBrush x:Key="LinkyBorderBrush" Color="#303030" />
+            <SolidColorBrush x:Key="LinkyGraphDotsBrush" Color="#2E2E2E" />
+            <SolidColorBrush x:Key="LinkyGraphEdgeBrush" Color="#858585" />
+            <SolidColorBrush x:Key="LinkyRelativeBrush" Color="#F388A2" />
+            <SolidColorBrush x:Key="LinkyFriendBrush" Color="#8AB3FF" />
+            <SolidColorBrush x:Key="LinkyAcquaintanceBrush" Color="#72D6BB" />
+            <SolidColorBrush x:Key="LinkyDangerBrush" Color="#FF8989" />
             <SolidColorBrush x:Key="LinkyOutlineBrush" Color="#737373" />
             <SolidColorBrush x:Key="LinkyHoverBrush" Color="#202020" />
             <SolidColorBrush x:Key="LinkyPressedBrush" Color="#2C2C2C" />
@@ -176,6 +188,12 @@
             <SolidColorBrush x:Key="LinkyInkBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="LinkyMutedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="LinkyBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LinkyGraphDotsBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="LinkyGraphEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LinkyRelativeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LinkyFriendBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LinkyAcquaintanceBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LinkyDangerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>
