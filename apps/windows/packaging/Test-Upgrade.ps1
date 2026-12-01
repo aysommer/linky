@@ -2,15 +2,50 @@ param([Parameter(Mandatory)] [string] $PackageDirectory)
 
 $ErrorActionPreference = 'Stop'
 
-function Open-Linky($package) {
-    Start-Process explorer.exe -ArgumentList "shell:AppsFolder\$($package.PackageFamilyName)!Linky"
-    for ($attempt = 0; $attempt -lt 60; $attempt++) {
-        Start-Sleep -Milliseconds 500
-        $process = Get-Process -Name 'Linky.App' -ErrorAction SilentlyContinue |
-            Where-Object MainWindowTitle -eq 'Linky' | Select-Object -First 1
-        if ($process) { return $process }
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class PackageActivation
+{
+    [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IApplicationActivationManager
+    {
+        void ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
+            [MarshalAs(UnmanagedType.LPWStr)] string arguments, uint options, out uint processId);
     }
-    throw 'The installed Linky window did not open.'
+
+    public static uint Activate(string id)
+    {
+        var type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"));
+        var manager = (IApplicationActivationManager)Activator.CreateInstance(type);
+        manager.ActivateApplication(id, "", 0, out uint processId);
+        return processId;
+    }
+}
+'@
+
+function Open-Linky($package) {
+    $start = Get-Date
+    try {
+        $appId = "$($package.PackageFamilyName)!Linky"
+        Write-Output "Activating $appId at version $($package.Version)." | Out-Host
+        $processId = [PackageActivation]::Activate($appId)
+        $process = Get-Process -Id $processId -ErrorAction Stop
+        for ($attempt = 0; $attempt -lt 60; $attempt++) {
+            Start-Sleep -Milliseconds 500
+            $process.Refresh()
+            if ($process.HasExited) { throw "Linky exited with code $($process.ExitCode)." }
+            if ($process.MainWindowTitle -eq 'Linky') { return $process }
+        }
+        throw 'The installed Linky window did not open.'
+    }
+    catch {
+        Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $start } -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -like '*Linky*' } |
+            Select-Object -First 4 -ExpandProperty Message | Out-Host
+        throw
+    }
 }
 
 function Stop-Linky($process) {

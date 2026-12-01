@@ -61,6 +61,16 @@ Installer manifest. A manual run builds test packages and uses a temporary
 certificate. Use those packages on a test machine. They are signed by a
 different publisher from a production release.
 
+For a local test install, extract the workflow artifact. Import
+`Linky-Test.cer` into the machine's Trusted People store, then install
+`Linky.msixbundle`. Use an elevated PowerShell session for the certificate
+step.
+
+```powershell
+Import-Certificate -FilePath .\Linky-Test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage -Path .\Linky.msixbundle
+```
+
 For a production release, configure `WINDOWS_SIGNING_PFX` with a
 Base64-encoded code-signing PFX and `WINDOWS_SIGNING_PASSWORD` with its password.
 Keep the same certificate subject for updates. Push an increasing tag in

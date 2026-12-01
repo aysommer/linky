@@ -44,8 +44,6 @@ jobs:
             Export-Certificate -Cert $certificate -FilePath $publicCertificate | Out-Null
             Import-Certificate -FilePath $publicCertificate -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
             apps/windows/packaging/Build-Package.ps1 -Version $version -Certificate $certificate -UpdateBaseUri $baseUri -OutputDirectory $output -IncludeUpgradeBaseline
-            apps/windows/packaging/Test-Upgrade.ps1 -PackageDirectory $output
-            Remove-Item (Join-Path $output 'Linky-upgrade-baseline.msix')
           } else {
             if (-not $env:SIGNING_PFX -or -not $env:SIGNING_PASSWORD) {
               throw 'Set WINDOWS_SIGNING_PFX and WINDOWS_SIGNING_PASSWORD before publishing a Windows release.'
@@ -65,8 +63,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-packages
-          path: windows-packages/
+          path: |
+            windows-packages/
+            !windows-packages/Linky-upgrade-baseline.msix
           if-no-files-found: error
+      - name: Verify installation and offline launch after an update
+        if: github.ref_type != 'tag'
+        shell: pwsh
+        run: apps/windows/packaging/Test-Upgrade.ps1 -PackageDirectory windows-packages
   release:
     if: github.ref_type == 'tag'
     needs: package
