@@ -88,9 +88,6 @@ function Pack-Architecture([string] $Payload, [string] $Architecture, [version] 
     Add-RuntimeManifestExtensions $manifest $Payload
     $manifestPath = Join-Path $Payload 'AppxManifest.xml'
     $manifest.Save($manifestPath)
-    $priConfig = Join-Path $scratch 'priconfig.xml'
-    & $makePri createconfig /cf $priConfig /dq en-US /o
-    & $makePri new /pr $Payload /cf $priConfig /mn $manifestPath /of (Join-Path $Payload 'resources.pri') /o
     & $makeAppx pack /d $Payload /p $Destination /o
     Sign-Package $Destination
 }
@@ -103,6 +100,16 @@ try {
         Copy-CompiledXaml $platform $architecture $payload
         Copy-Item (Join-Path $PSScriptRoot 'Assets') -Destination $payload -Recurse
         Copy-Item (Join-Path $PSScriptRoot '../../../LICENSE') -Destination $payload
+        $resourceRoot = New-Item (Join-Path $scratch "resources-$architecture") -ItemType Directory
+        Copy-Item (Join-Path $payload 'Assets') -Destination $resourceRoot.FullName -Recurse
+        foreach ($file in Get-ChildItem -LiteralPath $payload -Recurse -Filter '*.xbf' -File) {
+            $destination = Join-Path $resourceRoot.FullName ([IO.Path]::GetRelativePath($payload, $file.FullName))
+            New-Item (Split-Path $destination) -ItemType Directory -Force | Out-Null
+            Copy-Item $file.FullName -Destination $destination
+        }
+        $priConfig = Join-Path $scratch 'priconfig.xml'
+        & $makePri createconfig /cf $priConfig /dq en-US /o
+        & $makePri new /pr $resourceRoot.FullName /cf $priConfig /in 'aysommer.Linky' /of (Join-Path $payload 'resources.pri') /o
         $packageName = "Linky-$architecture.msix"
         $packagePath = Join-Path $packages.FullName $packageName
         Pack-Architecture $payload $architecture $Version $packagePath
