@@ -1,127 +1,70 @@
 # Linky
 
-Linky is a local-first relationship map. Add relatives, friends, and acquaintances
-to a graph centered on **Me**. Linky runs in the browser, stores your data in the
-current browser profile, and follows the operating system's appearance by default. Choose System, Light,
-or Dark under **Settings**.
+Linky keeps a family tree and a separate graph for friends and acquaintances.
+The web app stores changes in the browser profile. The [Windows app](apps/windows/README.md)
+stores its own copy. Move a graph between the two with a JSON backup.
 
-Choose English or Russian under **Settings**. Linky remembers your choice in
-the current browser profile. On first launch, it uses Russian when the browser
-prefers Russian and English otherwise.
+## Run the web app
 
-The native WinUI 3 application lives in [apps/windows](apps/windows/README.md).
-
-## Run locally
-
-Use Node.js 24 LTS and npm.
+Install Node.js 24 LTS, then run these commands from the repository root.
 
 ```sh
-git clone https://github.com/aysommer/linky.git
-cd linky
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. The development server is for editing and live reload.
-Use a production build to try installation and offline behavior.
-
-```sh
-npm run build
-npm run preview
-```
-
-The build produces a static site in `dist/`. Serve it from the root of an HTTPS
-origin for deployment. Preview on localhost supports PWA testing.
+Open the address printed by Vite. To test the installable version locally,
+run `npm run build` and `npm run preview`. Deploy the contents of `dist/` at
+the root of an HTTPS origin.
 
 ## Use the graph
 
-1. Select the **Relatives** or **Friends & acquaintances** layer, then choose
-   the corresponding add action. Each layer has its own graph centered on **Me**.
-   In the family tree, ancestors appear above **Me**, children and later
-   generations appear below, and other relatives appear to the sides.
-2. Enter a display name and choose a relationship type for relatives. The Father
-   and Mother types can each be assigned once. Friends and acquaintances can
-   have an optional four-digit meeting year. For grandparents, grandchildren,
-   and later generations, choose a **Family branch** to connect through an
-   existing relative. A dashed line marks a branch with no intermediate
-   relative assigned.
-3. Select a person to edit their details, or right-click their card to open
-   the **Edit** and **Delete** menu. Confirm deletion to remove the card and
-   its connection.
-4. Drag the canvas to pan. Use the graph controls to zoom or fit the graph.
-   You can also use Tab to reach toolbar actions and person cards, then press
-   Enter or Space to activate them.
+Choose Relatives or Friends & acquaintances in the toolbar. Add a person to
+the selected layer. For a relative, choose a kinship type. Father and Mother
+can each be assigned once. Friends and acquaintances can have a four-digit
+meeting year.
 
-Changes are saved automatically in the current browser profile. Clearing site
-data removes the saved graph. Separate origins, browsers, and profiles keep
-separate copies.
+Ancestors appear above Me and descendants below. Use Family branch to link
+an older or younger generation through an existing relative. A dotted line
+marks a branch whose intermediate relative is unassigned.
 
-## Install and use offline
+Click a card to edit it. Right-click for Edit and Delete. Drag the canvas
+to pan, or use the controls in the corner to zoom or fit the graph.
+The Settings dialog contains the theme and language selectors. Linky starts
+in Russian if the browser reports Russian and in English otherwise.
 
-1. Open a production build online and wait for it to finish loading.
-2. Use your browser's install action, if available. On iOS Safari, use
-   **Share** and then **Add to Home Screen**.
-3. Reopen Linky without a connection. Relationship editing and JSON backups
-   are available offline once the app has cached its files.
+## Install and update the PWA
 
-To verify offline behavior locally, open the preview, wait for the service
-worker to activate in browser developer tools, switch the browser offline,
-then reload. Add or edit a relationship and reload again to verify persistence.
+Open the production app online. Use the browser's install action or,
+on iOS Safari, Share → Add to Home Screen. After the service worker finishes
+caching the app, you can reopen Linky and work offline.
 
-## Update the installed app
+To look for a new build, open Settings → App updates → Check for updates.
+Choose Update Linky when it appears. The app reloads after the new service
+worker takes control. If an older installation has no update controls, open
+it online, close all Linky tabs and windows, then reopen it.
 
-Open **Settings → App updates → Check for updates** while online. If a
-new version is ready, choose **Update Linky** in Settings or in the header.
-Linky reloads once the new version is active. Saved relationships and
-preferences remain in the current browser profile.
+## Back up a graph
 
-If you installed Linky before the update controls were available, close all
-Linky tabs and app windows, then reopen it online to receive the new controls.
+Export JSON in Settings writes `linky-backup.json`. To restore a file, choose
+Import JSON, review the person count, then choose Replace graph. An empty
+backup clears the graph after confirmation. Invalid files leave it intact.
 
-## Back up and restore your graph
+Both apps read backup versions 1 to 3 and write version 3. A person has an
+`id`, a `displayName`, and a `category`. Relatives can have a `kinshipType`,
+a legacy `kinshipLabel`, or a `lineageViaId`. Friends and acquaintances
+can have a numeric `meetingYear`. The two test suites use the same
+[backup fixtures](shared/contracts/backup/fixtures).
 
-Choose **Settings**, then **Export JSON**, to download `linky-backup.json`. The file contains the
-names and relationship details shown in the graph.
+Clearing browser site data removes the local graph. Export a backup first
+if you need to move to a new browser profile or site address.
 
-To restore it, open **Settings**, choose **Import JSON**, select the file, review the number of
-relationships, and choose **Replace graph**. Import replaces the entire graph,
-including when importing an empty backup. An invalid file leaves your graph
-intact.
+## Verify changes
 
-Version 3 backups have a `version` field and a `people` array. Each entry has a
-unique non-empty `id`, a `displayName`, and a `category` of `relative`,
-`friend`, or `acquaintance`. Relatives can have a `kinshipType`, and friends
-and acquaintances can have a numeric `meetingYear`. A relative's optional
-`lineageViaId` points to the intermediate relative. Version 1 and 2 backups
-are still accepted. Older free-form `kinshipLabel` values remain visible until
-you choose a type. Linky rebuilds the **Me** node and edges for each layer.
+Run `npm test` and `npm run build` before opening a pull request. For changes
+to offline behavior, test the production preview after the service worker
+activates. Take the browser offline, reload, edit a relationship, and
+reload again to check that the change persists.
 
-```json
-{
-  "version": 3,
-  "people": [
-    {
-      "id": "person-1",
-      "displayName": "Alex",
-      "category": "relative",
-      "kinshipType": "Cousin"
-    }
-  ]
-}
-```
-
-## Contribute
-
-Fork the repository, create a branch, and open a pull request describing your
-change and how you verified it. Keep code comments and documentation in English.
-
-Run `npm test` and `npm run build` before submitting. For UI changes, check the
-graph and dialogs at desktop and mobile widths, in both system themes, and
-with keyboard navigation.
-
-Linky uses React, TypeScript, Vite, Base UI, Zustand, React Flow, and Workbox
-through Vite PWA.
-
-## License
-
-[MIT](LICENSE)
+The web app uses React, TypeScript, Base UI, Zustand, and React Flow.
+See [LICENSE](LICENSE) for the MIT license.

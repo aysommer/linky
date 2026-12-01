@@ -1,59 +1,74 @@
 # Linky for Windows
 
-The Windows app uses WinUI 3 and the Windows App SDK. The current build
-provides an unpackaged app for creating, editing, and deleting relationships
-in separate family and social graphs.
+The Windows app uses WinUI 3 and the Windows App SDK. It runs on Windows 11
+and exchanges JSON backups with the web app.
 
-## Requirements
+## Install or update
 
-- Windows 11 for running the app.
-- .NET 10 SDK.
-- Windows SDK 10.0.26100.0 and the Windows application development tools
-  available through Visual Studio.
+When a signed Windows release is available, download and open
+`Linky.appinstaller` from [Releases](https://github.com/aysommer/linky/releases).
+App Installer selects the x64 or ARM64 package from the bundle. This route
+registers the update source. If you have only the `.msixbundle`, you can open
+it directly to install the app.
 
-Open `Linky.sln` in Visual Studio, select **x64**, and start `Linky.App`.
-Alternatively, from this directory run:
+Open Settings → App updates to see the installed version and check the
+registered update source. If a new version is available, Open update opens
+the App Installer download. Close Linky if Windows prompts you to do so.
+
+## Build from source
+
+Install the .NET 10 SDK and Windows SDK 10.0.26100.0. For Visual Studio,
+install the Windows application development tools, open `Linky.sln`, and
+start `Linky.App` with the x64 configuration. The commands below run from
+`apps/windows`.
 
 ```powershell
 dotnet build src/Linky.App --configuration Debug -p:Platform=x64
 .\src\Linky.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Linky.App.exe
 ```
 
-## Graph controls
-
-Choose **Relatives** or **Friends and acquaintances** above the graph. Drag
-the canvas with the left mouse button or use the middle button anywhere on
-the canvas to pan. Touch users can drag and pinch. Use **+**, **−**, and
-**Fit view** to zoom. The app starts with an empty graph in each layer,
-represented by the **Me** node.
-
-## Edit relationships
-
-Use the add action for the current layer. Choose a kinship type for relatives
-or enter an optional four-digit meeting year for friends and acquaintances.
-For relatives in later generations, you can select an existing family branch.
-
-Click a person to edit their details. Right-click a card to open **Edit** and
-**Delete**. Deletion requires confirmation and leaves any dependent relatives
-on the graph with their branch unassigned.
-
-Changes are saved automatically in `%LOCALAPPDATA%\Linky\relationships.json`.
-If the saved graph cannot be read, use **Settings** to restore a valid backup.
-
-## Back up or restore
-
-Open **Settings** and choose **Export JSON** to write a version 3 backup.
-Choose **Import JSON** to open a version 1–3 backup from Linky for Windows or
-the web app. Review the number of people, then choose **Replace graph** to
-save the imported graph. Invalid files and canceled imports leave current
-relationships intact.
-
-The core tests also run on systems with the .NET SDK for Linux and macOS.
+Use `-p:Platform=ARM64` to build for ARM64. The core tests also run with the
+.NET SDK on Linux and macOS.
 
 ```sh
 dotnet test tests/Linky.Core.Tests
 ```
 
-`Linky.App` contains the Windows shell. `Linky.Core` owns relationship types,
-parent uniqueness, meeting-year checks, and family branch rules. The web
-application remains at the repository root.
+## Edit and back up a graph
+
+Choose the family or social layer, then add a person. Click a card to edit
+it. Right-click it, or focus it and press Shift+F10, for Edit and Delete.
+Drag the blank canvas to pan. Use the zoom buttons or Fit view to show the
+whole graph.
+
+Choose a theme and language under Settings → Appearance. Linky applies the
+selection when you change it and saves it for the next launch.
+
+Under Settings → Backup and restore, export a version 3 backup or import a
+version 1 to 3 backup. Review the person count before choosing Replace graph.
+Use this to transfer a graph from an unpackaged build to an installed build.
+
+An unpackaged build saves `relationships.json` and `preferences.json` in
+`%LOCALAPPDATA%\Linky`. An MSIX installation uses its package's `LocalState`
+folder. Updating a package with the same identity keeps that folder.
+Export a backup before uninstalling if you need to keep the graph.
+
+## Prepare a release
+
+The [Windows packages workflow](../../.github/workflows/windows-release.yml)
+builds and signs individual x64 and ARM64 packages, a bundle, and the App
+Installer manifest. A manual run builds test packages and uses a temporary
+certificate. Use those packages on a test machine. They are signed by a
+different publisher from a production release.
+
+For a production release, configure `WINDOWS_SIGNING_PFX` with a
+Base64-encoded code-signing PFX and `WINDOWS_SIGNING_PASSWORD` with its password.
+Keep the same certificate subject for updates. Push an increasing tag in
+the form `windows-v1.2.3`. The workflow uses version `1.2.3.0` for the
+package and publishes the signed assets to GitHub Releases.
+
+By default, the App Installer manifest points to the latest GitHub release
+downloads. To use a separate HTTPS update host, set `WINDOWS_UPDATE_BASE_URI`
+to its directory URL and publish `Linky.appinstaller` and
+`Linky.msixbundle` there on each release. Keep the directory URL stable
+between releases.
