@@ -27,28 +27,28 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Test the core
         run: dotnet test apps/windows/tests/Linky.Core.Tests --configuration Release
-      - name: Build WinUI
-        run: dotnet build apps/windows/src/Linky.App --configuration Release -p:Platform=x64
-      - name: Verify the WinUI window opens
+      - name: Build and open WinUI with the README command
         shell: pwsh
+        working-directory: apps/windows
         run: |
-          $exe = Get-ChildItem apps/windows/src/Linky.App/bin -Recurse -Filter Linky.App.exe | Select-Object -First 1
-          if (-not $exe) { throw 'The Linky executable was not built.' }
-
-          $app = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          $dotnet = Start-Process -FilePath dotnet -ArgumentList @(
+            'run', '--project', 'src/Linky.App/Linky.App.csproj', '--configuration', 'Debug', '-p:Platform=x64'
+          ) -NoNewWindow -PassThru
+          $app = $null
           try {
-            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+            for ($attempt = 0; $attempt -lt 240; $attempt++) {
               Start-Sleep -Milliseconds 500
-              $app.Refresh()
-              if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode)." }
-              if ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -eq 'Linky') { break }
+              if ($dotnet.HasExited) { throw "dotnet run exited with code $($dotnet.ExitCode)." }
+              $app = Get-Process -Name Linky.App -ErrorAction SilentlyContinue
+              if ($app -and $app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -eq 'Linky') { break }
             }
-            if ($app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'Linky') {
+            if (-not $app -or $app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'Linky') {
               throw 'The Linky window did not open.'
             }
             Start-Sleep -Seconds 2
             $app.Refresh()
             if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode) after opening." }
           } finally {
-            if (-not $app.HasExited) { Stop-Process -Id $app.Id }
+            if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id }
+            if (-not $dotnet.HasExited) { Stop-Process -Id $dotnet.Id }
           }

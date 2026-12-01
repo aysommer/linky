@@ -19,16 +19,23 @@ the App Installer download. Close Linky if Windows prompts you to do so.
 
 Install the .NET 10 SDK and Windows SDK 10.0.26100.0. For Visual Studio,
 install the Windows application development tools, open `Linky.sln`, and
-start `Linky.App` with the x64 configuration. The commands below run from
+start `Linky.App` with the x64 configuration.
+
+To build and open Linky on x64, run this command in PowerShell from
 `apps/windows`.
 
 ```powershell
-dotnet build src/Linky.App --configuration Debug -p:Platform=x64
-.\src\Linky.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Linky.App.exe
+dotnet run --project src/Linky.App/Linky.App.csproj --configuration Debug -p:Platform=x64
 ```
 
-Use `-p:Platform=ARM64` to build for ARM64. The core tests also run with the
-.NET SDK on Linux and macOS.
+For ARM64, change `-p:Platform=x64` to `-p:Platform=ARM64`. To compile
+without opening the app, use `dotnet build`.
+
+```powershell
+dotnet build src/Linky.App/Linky.App.csproj --configuration Debug -p:Platform=x64
+```
+
+The core tests also run with the .NET SDK on Linux and macOS.
 
 ```sh
 dotnet test tests/Linky.Core.Tests
