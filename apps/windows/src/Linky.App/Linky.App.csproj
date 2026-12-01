@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Assets/Linky.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets/Linky.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets/Fonts/*" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
     <ProjectReference Include="../Linky.Core/Linky.Core.csproj" />
