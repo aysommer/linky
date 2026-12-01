@@ -71,6 +71,21 @@ try {
     Invoke-Element (Find-Element $name 'Zoom out')
     Write-Output 'Verified the header, toolbar, bundled font, and graph zoom.'
 
+    Invoke-Element (Find-Element $name 'Settings')
+    Find-Element $name 'Appearance' | Out-Null
+    Find-Element $name 'App updates' | Out-Null
+    Find-Element $name 'Backup and restore' | Out-Null
+    Find-Element $name 'Export backup' | Out-Null
+    Find-Element $name 'Restore backup' | Out-Null
+    $theme = Find-Element $id 'ThemePreference'
+    $theme.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    (Find-Element $name 'Dark').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    if ($theme.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Current.ExpandCollapseState -eq 'Expanded') {
+        $theme.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse()
+    }
+    Invoke-Element (Find-Element $name 'Done')
+    Write-Output 'Verified settings cards and changing the theme.'
+
     Invoke-Element (Find-Element $id 'AddRelative')
     Set-Field (Find-Element $id 'RelationshipName') 'Alex'
     $kinship = Find-Element $id 'RelationshipKinship'
@@ -88,12 +103,20 @@ try {
     $social.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Invoke-Element (Find-Element $id 'AddFriend')
     Set-Field (Find-Element $id 'RelationshipName') 'Sam'
+    Set-Field (Find-Element $id 'RelationshipMeetingYear') '9999'
+    Find-Element $name 'Enter a four-digit year up to the current year.' | Out-Null
+    if ((Find-Element $name 'Save').Current.IsEnabled) { throw 'Save is active for an invalid year.' }
     Set-Field (Find-Element $id 'RelationshipMeetingYear') '2015'
     Invoke-Element (Find-Element $name 'Save')
 
     $card = Find-Element $name 'Sam, Friend, Met in 2015'
     Invoke-Element $card
     Set-Field (Find-Element $id 'RelationshipName') 'Taylor'
+    Invoke-Element (Find-Element $name 'Delete')
+    Find-Element $name 'Delete relationship?' | Out-Null
+    Invoke-Element (Find-Element $name 'Cancel')
+    $draft = (Find-Element $id 'RelationshipName').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+    if ($draft -ne 'Taylor') { throw 'Canceling deletion lost the draft.' }
     Invoke-Element (Find-Element $name 'Save')
     $card = Find-Element $name 'Taylor, Friend, Met in 2015'
     Write-Output 'Created and edited a friend in the social graph.'
