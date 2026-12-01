@@ -4,31 +4,46 @@ Linky keeps a family tree and a separate graph for friends and acquaintances.
 The web app stores changes in the browser profile. The [Windows app](apps/windows/README.md)
 stores its own copy. Move a graph between the two with a JSON backup.
 
-## Build from the Windows menu
+## Build and install with the Linky menu
 
-Run `build.bat` from the repository root. Use the arrow keys and Enter to
-select Web or Windows application, then Development or Production. Press
-Esc to quit the menu.
+Install Node.js 24 LTS and run this command from the repository root on Linux,
+macOS, or Windows. On Windows, you can also double-click `build.bat`.
 
-| Project | Development | Production |
-| --- | --- | --- |
-| Web | Starts Vite and opens the browser. | Builds `dist/` and opens the local production preview. |
-| Windows | Builds and opens the Debug executable. | Builds a self-contained Release executable and opens it. |
-
-Install Node.js 24 LTS for the web build. For WinUI, install the .NET and
-Windows SDKs listed in the [Windows build instructions](apps/windows/README.md#build-from-source).
-Windows builds use the host architecture. To build a different architecture
-or skip opening the result, pass options directly.
-
-```bat
-build.bat -Target Web -Mode Production -NoOpen
-build.bat -Target Windows -Mode Production -Platform ARM64 -NoOpen
+```sh
+npm run linky
 ```
 
-`-NoOpen` skips the browser or app launch. Web development still runs the
-dev server. Use Ctrl+C to stop a Vite server. The Windows menu builds an
-unpackaged executable. See the [release instructions](apps/windows/README.md#prepare-a-release)
-for MSIX packages.
+Choose an application and action with the arrow keys and Enter. Press Esc to
+quit. Web is available on all three platforms. Windows also offers the WinUI
+app. On macOS, the menu can open a local `.dmg`. The native macOS source
+project is planned.
+
+| Action | Web | Windows |
+| --- | --- | --- |
+| Development | Starts Vite and opens the browser. | Builds and starts the Debug executable. |
+| Production | Builds `dist/` and opens the production preview. | Builds and starts a self-contained Release executable. |
+| Install | Opens the production preview so you can install the PWA in your browser. | Opens GitHub Releases to download the App Installer file when a Windows release is available. |
+
+WinUI builds require the [.NET and Windows SDKs](apps/windows/README.md#build-from-source).
+For a non-interactive build, pass the application and mode directly. Use
+`--no-open` to skip the browser or application launch. Web development still
+runs the Vite server. Press Ctrl+C to stop it.
+
+```sh
+npm run linky -- build web --mode production --no-open
+npm run linky -- build windows --mode production --platform arm64 --no-open
+```
+
+To open a downloaded installer, pass its path with `--file`. This uses the
+system installer and does not require a build SDK.
+
+```sh
+npm run linky -- install windows --file ./Linky.appinstaller
+npm run linky -- install macos --file ./Linky.dmg
+```
+
+See the [Windows release instructions](apps/windows/README.md#prepare-a-release)
+for signed MSIX packages.
 
 ## Run the web app
 

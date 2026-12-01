@@ -1,6 +1,8 @@
 @echo off
 setlocal
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\build.ps1" %*
+pushd "%~dp0" || exit /b 1
+call npm run linky -- %*
 set "buildExit=%ERRORLEVEL%"
+popd
 if not "%buildExit%"=="0" if "%~1"=="" pause
 exit /b %buildExit%
