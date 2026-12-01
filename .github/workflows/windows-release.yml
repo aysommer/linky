@@ -1,0 +1,86 @@
+name: Windows packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Four-part MSIX version for a test build
+        required: true
+        default: '1.0.1.0'
+  push:
+    tags:
+      - 'windows-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and sign the packages
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          SIGNING_PFX: ${{ secrets.WINDOWS_SIGNING_PFX }}
+          SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+          UPDATE_BASE_URI: ${{ vars.WINDOWS_UPDATE_BASE_URI }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testBuild = $env:GITHUB_REF_TYPE -ne 'tag'
+          $version = if ($testBuild) { $env:REQUESTED_VERSION } else { $env:GITHUB_REF_NAME.Substring(9) + '.0' }
+          $baseUri = $env:UPDATE_BASE_URI
+          if (-not $baseUri) { $baseUri = "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download" }
+          $output = Join-Path $PWD 'windows-packages'
+
+          if ($testBuild) {
+            $certificate = New-SelfSignedCertificate -Subject 'CN=Linky Test' -Type CodeSigningCert -CertStoreLocation Cert:/CurrentUser/My -HashAlgorithm SHA256
+            New-Item $output -ItemType Directory -Force | Out-Null
+            $publicCertificate = Join-Path $output 'Linky-Test.cer'
+            Export-Certificate -Cert $certificate -FilePath $publicCertificate | Out-Null
+            Import-Certificate -FilePath $publicCertificate -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
+            apps/windows/packaging/Build-Package.ps1 -Version $version -Certificate $certificate -UpdateBaseUri $baseUri -OutputDirectory $output -IncludeUpgradeBaseline
+            apps/windows/packaging/Test-Upgrade.ps1 -PackageDirectory $output
+            Remove-Item (Join-Path $output 'Linky-upgrade-baseline.msix')
+          } else {
+            if (-not $env:SIGNING_PFX -or -not $env:SIGNING_PASSWORD) {
+              throw 'Set WINDOWS_SIGNING_PFX and WINDOWS_SIGNING_PASSWORD before publishing a Windows release.'
+            }
+            $pfx = Join-Path $env:RUNNER_TEMP 'linky-signing.pfx'
+            try {
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_PFX))
+              $password = ConvertTo-SecureString $env:SIGNING_PASSWORD -AsPlainText -Force
+              $certificate = Import-PfxCertificate -FilePath $pfx -Password $password -CertStoreLocation Cert:/CurrentUser/My |
+                Where-Object HasPrivateKey | Select-Object -First 1
+              if (-not $certificate) { throw 'The signing PFX does not contain a private key.' }
+              apps/windows/packaging/Build-Package.ps1 -Version $version -Certificate $certificate -UpdateBaseUri $baseUri -OutputDirectory $output -TimestampUri 'http://timestamp.digicert.com'
+            } finally {
+              Remove-Item $pfx -ErrorAction SilentlyContinue
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-packages
+          path: windows-packages/
+          if-no-files-found: error
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-packages
+          path: windows-packages
+      - name: Publish the Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" windows-packages/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Linky ${GITHUB_REF_NAME#windows-} for Windows" --generate-notes --latest
