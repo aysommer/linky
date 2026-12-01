@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -8,6 +9,7 @@ public static class LinkyInput
 {
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
 }
@@ -65,7 +67,17 @@ function Russian([string]$key) {
 
 try {
     Write-Output "Running appearance action 46."
-    Invoke-Element (Find-Element $name 'Settings')
+    $add = Find-Element $id 'AddRelative'
+    $app.Refresh()
+    [LinkyInput]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, 0, 0, 512, 384, 6) | Out-Null
+    [LinkyInput]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+    $add.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+    Start-Sleep -Milliseconds 250
+    $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+    if ($focused.Current.Name -ne 'Settings') { throw "Tab focused '$($focused.Current.Name)' instead of Settings." }
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    Write-Output 'Opened Settings by keyboard in a 512 by 384 window.'
     Write-Output "Running appearance action 38."
     Select-Option 'ThemePreference' 'Dark'
     Write-Output "Running appearance action 44."
