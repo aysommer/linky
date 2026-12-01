@@ -65,7 +65,11 @@ enum GraphSmokeTest {
             wheel({ deltaY: -120, ctrlKey: true });
             await waitFor(() => matrix().a > beforePinch, 'pinch zoom');
             document.querySelector('.react-flow__controls-fitview').click();
-            await waitFor(() => matrix().a < beforePinch, 'fit view');
+            await waitFor(() => {
+                const me = document.querySelector('.relationship-card-me').getBoundingClientRect();
+                return Math.abs(me.x + me.width / 2 - (bounds.x + bounds.width / 2)) < 2 &&
+                    Math.abs(me.y + me.height / 2 - (bounds.y + bounds.height / 2)) < 2;
+            }, 'fit view centers Me');
             """)
     }
 
