@@ -11,14 +11,14 @@ Run these commands from the repository root.
 ```sh
 npm ci
 apps/macos/build.sh
-open dist/macos-app/debug/native/Linky.app
+open apps/macos/dist/debug/native/Linky.app
 ```
 
 Build a Universal 2 app with both Intel and Apple Silicon slices.
 
 ```sh
 apps/macos/build.sh release universal
-open dist/macos-app/release/universal/Linky.app
+open apps/macos/dist/release/universal/Linky.app
 ```
 
 The script uses an ad hoc signature for local development. The app uses
@@ -31,5 +31,5 @@ Pass `--smoke-test` to the app executable to check that the graph renders
 from bundled assets. The app exits with a status code after this check.
 
 ```sh
-dist/macos-app/release/universal/Linky.app/Contents/MacOS/Linky --smoke-test
+apps/macos/dist/release/universal/Linky.app/Contents/MacOS/Linky --smoke-test
 ```

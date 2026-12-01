@@ -26,14 +26,14 @@ fi
 cd "$root"
 npm run build:macos
 
-output="$root/dist/macos-app/$configuration/$architecture"
+output="$app_dir/dist/$configuration/$architecture"
 mkdir -p "$output"
 staging="$(mktemp -d "$output/.staging.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 bundle="$staging/Linky.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources/Web"
 cp "$app_dir/Info.plist" "$bundle/Contents/"
-ditto "$root/dist/macos" "$bundle/Contents/Resources/Web"
+ditto "$app_dir/dist/web" "$bundle/Contents/Resources/Web"
 cp "$root/LICENSE" "$bundle/Contents/Resources/LICENSE"
 
 sdk="$(xcrun --sdk macosx --show-sdk-path)"

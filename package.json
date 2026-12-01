@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "node --test",
     "linky": "node scripts/linky.mjs",
-    "build:macos": "npm run typecheck && vite build --mode macos --outDir dist/macos"
+    "build:macos": "npm run typecheck && vite build --mode macos --outDir apps/macos/dist/web"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
