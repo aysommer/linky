@@ -1,4 +1,4 @@
-name: Windows packages
+name: Verify Windows packages
 
 on:
   workflow_dispatch:
@@ -8,8 +8,8 @@ on:
         required: true
         default: '1.0.1.0'
   push:
-    tags:
-      - 'windows-v*'
+    branches:
+      - codex/winui-release-check
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $testBuild = $env:GITHUB_REF_TYPE -ne 'tag'
-          $version = if ($testBuild) { $env:REQUESTED_VERSION } else { $env:GITHUB_REF_NAME.Substring(9) + '.0' }
+          $version = if ($testBuild) { '1.0.1.0' } else { $env:GITHUB_REF_NAME.Substring(9) + '.0' }
           $baseUri = $env:UPDATE_BASE_URI
           if (-not $baseUri) { $baseUri = "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download" }
           $output = Join-Path $PWD 'windows-packages'
