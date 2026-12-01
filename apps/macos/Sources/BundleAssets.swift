@@ -27,9 +27,9 @@ final class BundleAssets: NSObject, WKURLSchemeHandler {
             let mime = mimeType(for: file.pathExtension)
             var headers = ["Content-Type": mime, "Access-Control-Allow-Origin": "*"]
             if file.pathExtension == "html" {
-                headers["Content-Security-Policy"] = """
-                    default-src 'none'; script-src linky:; style-src linky: 'unsafe-inline';                     font-src linky:; img-src linky: data:; base-uri 'none'; form-action 'none'
-                    """
+                headers["Content-Security-Policy"] =
+                    "default-src 'none'; script-src linky:; style-src linky: 'unsafe-inline'; " +
+                    "font-src linky:; img-src linky: data:; base-uri 'none'; form-action 'none'"
             }
             guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers) else {
                 throw URLError(.badServerResponse)
