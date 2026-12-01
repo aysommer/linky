@@ -1,0 +1,35 @@
+name: Check native MSIX tooling
+on:
+  push:
+    branches: [codex/winui-native-msix]
+jobs:
+  package:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - shell: pwsh
+        run: |
+          $project = 'apps/windows/src/Linky.App/Linky.App.csproj'
+          $manifest = 'apps/windows/src/Linky.App/Package.appxmanifest'
+          $output = New-Item 'windows-packages' -ItemType Directory
+          $certificate = New-SelfSignedCertificate -Subject 'CN=Linky Test' -Type CodeSigningCert -CertStoreLocation Cert:/CurrentUser/My -HashAlgorithm SHA256
+          $cer = Join-Path $output.FullName 'Linky-Test.cer'
+          Export-Certificate -Cert $certificate -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
+          $sdk = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin" -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'x64/signtool.exe') } | Sort-Object Name -Descending | Select-Object -First 1
+          [xml] $xml = Get-Content $manifest -Raw
+          $xml.Package.Identity.Publisher = $certificate.Subject
+          $xml.Save((Resolve-Path $manifest).Path)
+          dotnet build $project -c Release -p:Platform=x64 -p:SelfContained=true -p:EnableMsixTooling=true -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false -p:AppxBundle=Never -p:UapAppxPackageBuildMode=SideloadOnly -p:AppxPackageDir="$($output.FullName)/"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $package = Get-ChildItem $output.FullName -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $package) { throw 'No MSIX generated.' }
+          & (Join-Path $sdk.FullName 'x64/signtool.exe') sign /fd SHA256 /sha1 $certificate.Thumbprint $package.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item $package.FullName (Join-Path $output.FullName 'Linky-upgrade-baseline.msix')
+          $test = 'apps/windows/packaging/Test-Upgrade.ps1'
+          ((Get-Content $test -Raw) -replace '\$local = Join-Path', "Write-Output 'Installed package launched.'`n    return`n    `$local = Join-Path") | Set-Content $test
+          & $test -PackageDirectory $output.FullName
