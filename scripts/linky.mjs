@@ -21,7 +21,6 @@ const help = `Linky
   npm run linky -- build windows --mode production --platform arm64 --no-open
   npm run linky -- install web
   npm run linky -- install windows [--file <installer>]
-  npm run linky -- install macos --file <installer.dmg>
 
 Windows builds require the .NET and Windows SDKs. Web builds use Node.js 24 LTS.`;
 
@@ -142,18 +141,19 @@ async function buildWindows(mode, requestedPlatform, noOpen) {
   }
 }
 
-async function installNative(application, file) {
-  if (!file && application === 'macos') throw new Error('Pass --file with the path to a Linky .dmg.');
+async function installWindows(file) {
+  if (file && !windows) throw new Error('Opening a local MSIX installer requires Windows.');
   const installer = file && resolve(process.env.INIT_CWD || process.cwd(), file);
   if (installer) {
-    const extensions = application === 'macos' ? ['.dmg'] : ['.appinstaller', '.msixbundle', '.msix'];
+    const extensions = ['.appinstaller', '.msixbundle', '.msix'];
     if (!extensions.includes(extname(installer).toLowerCase()) || !existsSync(installer) || !statSync(installer).isFile()) {
       throw new Error(`Choose an existing ${extensions.join(', ')} installer.`);
     }
   }
 
-  if (mac) {
-    await run('open', [installer]);
+  if (!windows) {
+    console.log(releases);
+    await run(mac ? 'open' : 'xdg-open', [releases]);
     return;
   }
 
@@ -203,44 +203,48 @@ async function main() {
     console.log('\nLinky');
     application = await select('Choose an application', [
       ['web', 'Web'],
-      ...(windows && existsSync(project) ? [['windows', 'Windows application']] : []),
-      ...(mac ? [['macos', 'macOS installer (.dmg)']] : []),
+      ['windows', 'Windows application'],
     ]);
     if (!application) return;
     const choice = await select('Choose an action', [
-      ...(application !== 'macos' ? [
+      ...(application === 'web' || (windows && existsSync(project)) ? [
         ['development', 'Development'],
         ['production', 'Production'],
       ] : []),
-      ['install', 'Install'],
+      ['install', application === 'windows' && !windows ? 'Download Windows installer' : 'Install'],
     ]);
     if (!choice) return;
     action = choice === 'install' ? 'install' : 'build';
     if (action === 'build') mode = choice;
-    else if (application === 'macos') {
-      const prompt = createInterface({ input: stdin, output: stdout });
-      try {
-        installer = (await prompt.question('Path to Linky.dmg (blank to cancel): ')).trim();
-        if (!installer) return;
-      } finally {
-        prompt.close();
+    else if (application === 'windows' && windows) {
+      const source = await select('Choose a Windows installer', [
+        ['download', 'Download from GitHub Releases'],
+        ['local', 'Open a local installer'],
+      ]);
+      if (!source) return;
+      if (source === 'local') {
+        const prompt = createInterface({ input: stdin, output: stdout });
+        try {
+          installer = (await prompt.question('Path to the installer (blank to cancel): ')).trim().replace(/^"(.*)"$/, '$1');
+          if (!installer) return;
+        } finally {
+          prompt.close();
+        }
       }
     }
   }
 
   if (positionals.length > 2 || !['build', 'install'].includes(action)
-    || !['web', 'windows', 'macos'].includes(application)) {
+    || !['web', 'windows'].includes(application)) {
     throw new Error('Choose build or install and an application. See --help.');
   }
-  if (application === 'windows' && !windows) throw new Error('Windows applications require Windows.');
-  if (application === 'macos' && !mac) throw new Error('macOS applications require macOS.');
-  if (application === 'macos' && action === 'build') throw new Error('The macOS source project has not been added yet.');
+  if (action === 'build' && application === 'windows' && !windows) throw new Error('Building WinUI requires Windows.');
   if (values.platform && (action !== 'build' || application !== 'windows')) throw new Error('--platform is only for Windows builds.');
   if (values.file && (action !== 'install' || application === 'web')) throw new Error('--file is only for native installers.');
   if (action === 'install') {
     if (values.mode || values['no-open']) throw new Error('--mode and --no-open apply to builds.');
     if (application === 'web') await buildWeb('production', false, true);
-    else await installNative(application, installer);
+    else await installWindows(installer);
     return;
   }
 

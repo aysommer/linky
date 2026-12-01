@@ -14,15 +14,15 @@ npm run linky
 ```
 
 Choose an application and action with the arrow keys and Enter. Press Esc to
-quit. Web is available on all three platforms. Windows also offers the WinUI
-app. On macOS, the menu can open a local `.dmg`. The native macOS source
-project is planned.
+quit. Web and Windows application appear on all three platforms. On Linux
+and macOS, choosing Windows application opens the installer download option.
+WinUI development and production builds run on Windows.
 
 | Action | Web | Windows |
 | --- | --- | --- |
 | Development | Starts Vite and opens the browser. | Builds and starts the Debug executable. |
 | Production | Builds `dist/` and opens the production preview. | Builds and starts a self-contained Release executable. |
-| Install | Opens the production preview so you can install the PWA in your browser. | Opens GitHub Releases to download the App Installer file when a Windows release is available. |
+| Install | Opens the production preview so you can install the PWA in your browser. | Opens GitHub Releases. On Windows, you can also open a local installer. |
 
 WinUI builds require the [.NET and Windows SDKs](apps/windows/README.md#build-from-source).
 For a non-interactive build, pass the application and mode directly. Use
@@ -34,12 +34,11 @@ npm run linky -- build web --mode production --no-open
 npm run linky -- build windows --mode production --platform arm64 --no-open
 ```
 
-To open a downloaded installer, pass its path with `--file`. This uses the
+To open a downloaded installer on Windows, pass its path with `--file`. This uses the
 system installer and does not require a build SDK.
 
 ```sh
 npm run linky -- install windows --file ./Linky.appinstaller
-npm run linky -- install macos --file ./Linky.dmg
 ```
 
 See the [Windows release instructions](apps/windows/README.md#prepare-a-release)
