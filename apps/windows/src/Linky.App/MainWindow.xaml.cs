@@ -49,6 +49,9 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ApplyAppearance();
         WindowRoot.ActualThemeChanged += (_, _) => RenderGraph();
+        WindowRoot.Loaded += (_, _) => RecordTheme();
+        WindowRoot.ActualThemeChanged += (_, _) =>
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RecordTheme);
         if (loadError is not null)
         {
             ShowStorageError(loadError);
@@ -56,6 +59,17 @@ public sealed partial class MainWindow : Window
             AddSocialButtons.IsHitTestVisible = false;
             foreach (var child in AddSocialButtons.Children.OfType<Button>())
                 child.IsEnabled = false;
+        }
+    }
+
+    private void RecordTheme()
+    {
+        if (WindowRoot.Background is SolidColorBrush page &&
+            AddRelativeButton.Background is SolidColorBrush primary &&
+            SettingsButton.Background is SolidColorBrush button)
+        {
+            System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "linky-theme-values.txt"),
+                $"{WindowRoot.ActualTheme} {page.Color} {primary.Color} {button.Color}{Environment.NewLine}");
         }
     }
 
