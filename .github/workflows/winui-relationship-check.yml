@@ -1,0 +1,19 @@
+name: Verify relationship interactions
+on:
+  push:
+    branches:
+      - codex/winui-relationship-check
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build apps/windows/src/Linky.App --configuration Release -p:Platform=x64
+      - name: Exercise relationship dialogs
+        shell: powershell
+        run: .github/workflows/check-relationships.ps1
