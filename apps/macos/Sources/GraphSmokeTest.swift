@@ -62,7 +62,8 @@ enum GraphSmokeTest {
             wheel({ deltaX: 45, deltaY: 28 });
             await waitFor(() => matrix().a === beforePan.a && matrix().e !== beforePan.e, 'trackpad scroll pans');
             const beforePinch = matrix().a;
-            wheel({ deltaY: -120, ctrlKey: true });
+            pane.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }));
+            pane.dispatchEvent(Object.assign(new Event('gesturechange', { bubbles: true, cancelable: true }), { scale: 1.15 }));
             await waitFor(() => matrix().a > beforePinch, 'pinch zoom');
             document.querySelector('.react-flow__controls-fitview').click();
             await waitFor(() => {

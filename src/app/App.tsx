@@ -65,10 +65,37 @@ export function App() {
   const { nodes, edges } = useMemo(() => layer === 'family' ? createFamilyGraph(visiblePeople) : createRelationshipGraph(visiblePeople), [layer, visiblePeople]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const graph = useRef<ReactFlowInstance<RelationshipNode> | null>(null);
+  const graphViewport = useRef<HTMLDivElement>(null);
   const editorTrigger = useRef<HTMLElement | null>(null);
   const firstAction = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => applySystemTheme(theme, setResolvedTheme), [theme]);
+
+  useEffect(() => {
+    const viewport = graphViewport.current;
+    if (!MAC_DESKTOP || !viewport) return;
+
+    let initialZoom = 1;
+
+    function startGesture(event: Event) {
+      event.preventDefault();
+      initialZoom = graph.current?.getZoom() ?? 1;
+    }
+
+    function changeGesture(event: Event) {
+      const { scale } = event as Event & { scale?: number };
+      if (typeof scale !== 'number' || !Number.isFinite(scale) || scale <= 0) return;
+      event.preventDefault();
+      void graph.current?.zoomTo(initialZoom * scale);
+    }
+
+    viewport.addEventListener('gesturestart', startGesture);
+    viewport.addEventListener('gesturechange', changeGesture);
+    return () => {
+      viewport.removeEventListener('gesturestart', startGesture);
+      viewport.removeEventListener('gesturechange', changeGesture);
+    };
+  }, []);
 
   useEffect(() => {
     void graph.current?.fitView(FIT_OPTIONS);
@@ -171,7 +198,7 @@ export function App() {
             </RadioGroup>
           </div>
           <section className="graph-canvas" aria-label={t('relationshipGraph')}>
-            <div className="graph-viewport">
+            <div className="graph-viewport" ref={graphViewport}>
               <RelationshipActionContext.Provider value={openRelationship}>
                 <ReactFlow
                   aria-label={t('relationshipGraph')}
