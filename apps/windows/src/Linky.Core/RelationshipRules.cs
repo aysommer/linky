@@ -4,6 +4,7 @@ public enum RelationshipError
 {
     MissingId,
     DuplicateId,
+    RelationshipNotFound,
     MissingDisplayName,
     InvalidCategory,
     InvalidKinship,

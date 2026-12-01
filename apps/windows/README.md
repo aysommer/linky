@@ -1,8 +1,8 @@
 # Linky for Windows
 
 The Windows app uses WinUI 3 and the Windows App SDK. The current build
-provides an unpackaged shell, separate family and social graph views, and
-a platform-independent layout engine.
+provides an unpackaged app for creating, editing, and deleting relationships
+in separate family and social graphs.
 
 ## Requirements
 
@@ -26,6 +26,18 @@ the canvas with the left mouse button or use the middle button anywhere on
 the canvas to pan. Touch users can drag and pinch. Use **+**, **−**, and
 **Fit view** to zoom. The app starts with an empty graph in each layer,
 represented by the **Me** node.
+
+## Edit relationships
+
+Use the add action for the current layer. Choose a kinship type for relatives
+or enter an optional four-digit meeting year for friends and acquaintances.
+For relatives in later generations, you can select an existing family branch.
+
+Click a person to edit their details. Right-click a card to open **Edit** and
+**Delete**. Deletion requires confirmation and leaves any dependent relatives
+on the graph with their branch unassigned.
+
+Relationships are held in memory during the current session.
 
 The core tests also run on systems with the .NET SDK for Linux and macOS.
 

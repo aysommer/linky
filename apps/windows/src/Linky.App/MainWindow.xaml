@@ -12,7 +12,26 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <RelativePanel>
+        <StackPanel Spacing="8">
+            <Grid>
+                <Button x:Name="AddRelativeButton"
+                        Content="Add relative"
+                        AutomationProperties.AutomationId="AddRelative"
+                        Click="AddRelative" />
+                <StackPanel x:Name="AddSocialButtons"
+                            Orientation="Horizontal"
+                            Visibility="Collapsed">
+                    <Button Content="Add friend"
+                            CornerRadius="6,0,0,6"
+                            AutomationProperties.AutomationId="AddFriend"
+                            Click="AddFriend" />
+                    <Button Content="Add acquaintance"
+                            CornerRadius="0,6,6,0"
+                            Margin="-1,0,0,0"
+                            AutomationProperties.AutomationId="AddAcquaintance"
+                            Click="AddAcquaintance" />
+                </StackPanel>
+            </Grid>
             <RadioButtons x:Name="Layers"
                           MaxColumns="2"
                           SelectedIndex="0"
@@ -22,14 +41,13 @@
                 <x:String>Relatives</x:String>
                 <x:String>Friends and acquaintances</x:String>
             </RadioButtons>
-            <StackPanel RelativePanel.Below="Layers"
-                        Orientation="Horizontal"
+            <StackPanel Orientation="Horizontal"
                         Spacing="8">
                 <Button Content="−" AutomationProperties.Name="Zoom out" Click="ZoomOut" />
                 <Button Content="+" AutomationProperties.Name="Zoom in" Click="ZoomIn" />
                 <Button Content="Fit view" Click="FitView" />
             </StackPanel>
-        </RelativePanel>
+        </StackPanel>
 
         <TextBlock x:Name="GraphSecondaryText"
                    Visibility="Collapsed"

@@ -16,7 +16,8 @@ public sealed partial class MainWindow : Window
     private const double CardHeight = 84;
     private const double MeWidth = 80;
     private const double MeHeight = 44;
-    private readonly IReadOnlyList<Relationship> people;
+    private readonly RelationshipBook book;
+    private bool dialogOpen;
     private double fitZoom = 1;
     private uint? panPointer;
     private Point panStart;
@@ -26,11 +27,20 @@ public sealed partial class MainWindow : Window
 
     internal MainWindow(IReadOnlyList<Relationship> people)
     {
-        this.people = people;
+        book = new RelationshipBook(people);
         InitializeComponent();
     }
 
-    private void LayerChanged(object sender, SelectionChangedEventArgs args) => RenderGraph();
+    private void LayerChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (AddRelativeButton is null || AddSocialButtons is null)
+            return;
+
+        var social = ((RadioButtons)sender).SelectedIndex == 1;
+        AddRelativeButton.Visibility = social ? Visibility.Collapsed : Visibility.Visible;
+        AddSocialButtons.Visibility = social ? Visibility.Visible : Visibility.Collapsed;
+        RenderGraph();
+    }
     private void ViewportChanged(object sender, SizeChangedEventArgs args) => RenderGraph();
 
     private void RenderGraph()
@@ -38,7 +48,7 @@ public sealed partial class MainWindow : Window
         if (GraphCanvas is null || WindowRoot is null || GraphFrame is null || GraphSecondaryText is null || GraphScroll.ActualWidth <= 0 || GraphScroll.ActualHeight <= 0)
             return;
 
-        var graph = RelationshipGraphLayout.Create(people,
+        var graph = RelationshipGraphLayout.Create(book.People,
             Layers.SelectedIndex == 1 ? RelationshipLayer.Social : RelationshipLayer.Family);
         var left = graph.Nodes.Min(node => node.Center.X - SizeOf(node).Width / 2);
         var right = graph.Nodes.Max(node => node.Center.X + SizeOf(node).Width / 2);
@@ -123,16 +133,6 @@ public sealed partial class MainWindow : Window
     private void AddCard(GraphNode node, Point origin)
     {
         var size = SizeOf(node);
-        var card = new Border
-        {
-            Width = size.Width,
-            Height = size.Height,
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = GraphFrame.BorderBrush,
-            Background = WindowRoot.Background,
-            Padding = new Thickness(12, 6, 12, 6),
-        };
         var labels = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
@@ -147,37 +147,125 @@ public sealed partial class MainWindow : Window
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
         });
 
+        FrameworkElement card;
         if (node.Person is { } person)
         {
             var detail = person.Category == RelationshipCategory.Relative
-                ? KinshipLabel(person)
+                ? RelationshipLabels.Kinship(person)
                 : person.MeetingYear is { } year ? $"Met in {year}" : null;
             AddCardDetail(labels, person.Category.ToString());
             if (!string.IsNullOrWhiteSpace(detail))
                 AddCardDetail(labels, detail);
+            var button = new Button
+            {
+                Content = labels,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(12, 6, 12, 6),
+                Background = WindowRoot.Background,
+                BorderBrush = GraphFrame.BorderBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                ContextFlyout = CreateRelationshipMenu(person),
+            };
+            button.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
+            card = button;
             AutomationProperties.SetName(card, $"{name}, {person.Category}{(detail is null ? "" : $", {detail}")}");
             ToolTipService.SetToolTip(card, name);
         }
         else
         {
+            card = new Border
+            {
+                Child = labels,
+                Background = WindowRoot.Background,
+                BorderBrush = GraphFrame.BorderBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+            };
             AutomationProperties.SetName(card, name);
         }
 
-        card.Child = labels;
+        card.Width = size.Width;
+        card.Height = size.Height;
         Canvas.SetLeft(card, origin.X + node.Center.X - size.Width / 2);
         Canvas.SetTop(card, origin.Y + node.Center.Y - size.Height / 2);
         GraphCanvas.Children.Add(card);
     }
 
-    private static string? KinshipLabel(Relationship person) => person.KinshipType switch
+    private MenuFlyout CreateRelationshipMenu(Relationship person)
     {
-        KinshipType.GreatGrandfather => "Great-grandfather",
-        KinshipType.GreatGrandmother => "Great-grandmother",
-        KinshipType.GreatGrandson => "Great-grandson",
-        KinshipType.GreatGranddaughter => "Great-granddaughter",
-        { } type => type.ToString(),
-        null => person.KinshipLabel,
-    };
+        var menu = new MenuFlyout();
+        var edit = new MenuFlyoutItem { Text = "Edit" };
+        var delete = new MenuFlyoutItem { Text = "Delete" };
+        edit.Click += async (_, _) => await EditRelationshipAsync(person.Category, person);
+        delete.Click += async (_, _) => await DeleteRelationshipAsync(person);
+        menu.Items.Add(edit);
+        menu.Items.Add(delete);
+        return menu;
+    }
+
+    private async void AddRelative(object sender, RoutedEventArgs args) =>
+        await EditRelationshipAsync(RelationshipCategory.Relative);
+
+    private async void AddFriend(object sender, RoutedEventArgs args) =>
+        await EditRelationshipAsync(RelationshipCategory.Friend);
+
+    private async void AddAcquaintance(object sender, RoutedEventArgs args) =>
+        await EditRelationshipAsync(RelationshipCategory.Acquaintance);
+
+    private async Task EditRelationshipAsync(RelationshipCategory category, Relationship? person = null)
+    {
+        if (dialogOpen)
+            return;
+
+        dialogOpen = true;
+        try
+        {
+            var editor = new RelationshipEditorDialog(book, category, person)
+            {
+                XamlRoot = WindowRoot.XamlRoot,
+            };
+            await editor.ShowAsync();
+            if (editor.SavedRelationship is { } saved)
+            {
+                var layerIndex = saved.Category == RelationshipCategory.Relative ? 0 : 1;
+                if (Layers.SelectedIndex == layerIndex)
+                    RenderGraph();
+                else
+                    Layers.SelectedIndex = layerIndex;
+            }
+        }
+        finally
+        {
+            dialogOpen = false;
+        }
+    }
+
+    private async Task DeleteRelationshipAsync(Relationship person)
+    {
+        if (dialogOpen)
+            return;
+
+        dialogOpen = true;
+        try
+        {
+            var confirmation = new ContentDialog
+            {
+                XamlRoot = WindowRoot.XamlRoot,
+                Title = "Delete relationship?",
+                Content = $"Remove {person.DisplayName} and their connection from the graph?",
+                PrimaryButtonText = "Delete",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await confirmation.ShowAsync() == ContentDialogResult.Primary && book.Remove(person.Id))
+                RenderGraph();
+        }
+        finally
+        {
+            dialogOpen = false;
+        }
+    }
 
     private void AddCardDetail(StackPanel labels, string text) =>
         labels.Children.Add(new TextBlock
