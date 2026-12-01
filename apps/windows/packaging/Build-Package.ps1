@@ -20,11 +20,12 @@ if ($UpdateBaseUri.Scheme -ne 'https' -or $UpdateBaseUri.Query -or $UpdateBaseUr
 
 $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
 $sdk = Get-ChildItem $sdkRoot -Directory |
-    Where-Object { (Test-Path (Join-Path $_.FullName 'x64/makeappx.exe')) -and (Test-Path (Join-Path $_.FullName 'x64/signtool.exe')) } |
+    Where-Object { (Test-Path (Join-Path $_.FullName 'x64/makeappx.exe')) -and (Test-Path (Join-Path $_.FullName 'x64/signtool.exe')) -and (Test-Path (Join-Path $_.FullName 'x64/makepri.exe')) } |
     Sort-Object Name -Descending | Select-Object -First 1
-if (-not $sdk) { throw 'Install the Windows SDK with MakeAppx and SignTool.' }
+if (-not $sdk) { throw 'Install the Windows SDK with MakeAppx, MakePri, and SignTool.' }
 $makeAppx = Join-Path $sdk.FullName 'x64/makeappx.exe'
 $signTool = Join-Path $sdk.FullName 'x64/signtool.exe'
+$makePri = Join-Path $sdk.FullName 'x64/makepri.exe'
 $project = Join-Path $PSScriptRoot '../src/Linky.App/Linky.App.csproj'
 $output = (New-Item $OutputDirectory -ItemType Directory -Force).FullName
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) "linky-msix-$([Guid]::NewGuid().ToString('N'))"
@@ -39,7 +40,7 @@ function Sign-Package([string] $Path) {
 function Copy-CompiledXaml([string] $Platform, [string] $Architecture, [string] $Payload) {
     $target = (& dotnet msbuild $project -p:Configuration=Release -p:Platform=$Platform -p:RuntimeIdentifier="win-$Architecture" -getProperty:TargetDir | Select-Object -Last 1).Trim()
     foreach ($file in Get-ChildItem -LiteralPath $target -Recurse -File |
-        Where-Object Extension -in '.xbf', '.pri') {
+        Where-Object Extension -eq '.xbf') {
         $relative = [IO.Path]::GetRelativePath($target, $file.FullName)
         $destination = Join-Path $Payload $relative
         if (-not (Test-Path $destination)) {
@@ -85,7 +86,11 @@ function Pack-Architecture([string] $Payload, [string] $Architecture, [version] 
     $manifest.Package.Identity.Version = $PackageVersion.ToString()
     $manifest.Package.Identity.Publisher = $Certificate.Subject
     Add-RuntimeManifestExtensions $manifest $Payload
-    $manifest.Save((Join-Path $Payload 'AppxManifest.xml'))
+    $manifestPath = Join-Path $Payload 'AppxManifest.xml'
+    $manifest.Save($manifestPath)
+    $priConfig = Join-Path $scratch 'priconfig.xml'
+    & $makePri createconfig /cf $priConfig /dq en-US /o
+    & $makePri new /pr $Payload /cf $priConfig /mn $manifestPath /of (Join-Path $Payload 'resources.pri') /o
     & $makeAppx pack /d $Payload /p $Destination /o
     Sign-Package $Destination
 }
