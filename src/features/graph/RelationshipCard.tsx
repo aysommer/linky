@@ -16,9 +16,15 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
   const t = useTranslation();
   const openRelationship = useContext(RelationshipActionContext);
   const trigger = useRef<HTMLButtonElement>(null);
+  const openingDialog = useRef(false);
 
   function open(action: RelationshipAction) {
     if (person && trigger.current) openRelationship?.(person, action, trigger.current);
+  }
+
+  function openFromMenu(action: RelationshipAction) {
+    openingDialog.current = true;
+    open(action);
   }
 
   return (
@@ -33,7 +39,9 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
       <Handle id="up" className="relationship-handle-hidden" isConnectable={false} position={Position.Top} type="target" />
       <Handle id="down" className="relationship-handle-hidden" isConnectable={false} position={Position.Bottom} type="source" />
       {person ? (
-        <ContextMenu.Root>
+        <ContextMenu.Root onOpenChange={(isOpen) => {
+          if (isOpen) openingDialog.current = false;
+        }}>
           <ContextMenu.Trigger
             render={<button ref={trigger} type="button" />}
             className="relationship-card nopan"
@@ -64,9 +72,13 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
           </ContextMenu.Trigger>
           <ContextMenu.Portal>
             <ContextMenu.Positioner className="relationship-menu-positioner">
-              <ContextMenu.Popup className="relationship-menu" aria-label={t('relationshipActions')}>
-                <ContextMenu.Item className="relationship-menu-item" onClick={() => open('edit')}>{t('edit')}</ContextMenu.Item>
-                <ContextMenu.Item className="relationship-menu-item relationship-menu-delete" onClick={() => open('delete')}>
+              <ContextMenu.Popup
+                className="relationship-menu"
+                aria-label={t('relationshipActions')}
+                finalFocus={() => openingDialog.current ? false : trigger.current}
+              >
+                <ContextMenu.Item className="relationship-menu-item" onClick={() => openFromMenu('edit')}>{t('edit')}</ContextMenu.Item>
+                <ContextMenu.Item className="relationship-menu-item relationship-menu-delete" onClick={() => openFromMenu('delete')}>
                   {t('delete')}
                 </ContextMenu.Item>
               </ContextMenu.Popup>
