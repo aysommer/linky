@@ -48,6 +48,7 @@ A [macOS development build](apps/macos/README.md) is available from source.
 
 ## Run the web app
 
+The source is in `apps/web/`, alongside `apps/windows/` and `apps/macos/`.
 Install Node.js 24 LTS, then run these commands from the repository root.
 
 ```sh

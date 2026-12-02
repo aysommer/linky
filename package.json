@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
-    "preview": "vite preview",
+    "dev": "vite apps/web",
+    "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
+    "build": "npm run typecheck && vite build apps/web",
+    "preview": "vite preview apps/web",
     "test": "node --test",
     "linky": "node scripts/linky.mjs",
-    "build:macos": "npm run typecheck && vite build --mode macos --outDir apps/macos/dist/web"
+    "build:macos": "npm run typecheck && vite build apps/web --mode macos"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

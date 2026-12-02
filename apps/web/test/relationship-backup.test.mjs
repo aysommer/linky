@@ -53,7 +53,7 @@ test('preserves new fields and keeps earlier free-form kinship labels', () => {
 
 test('reads the fixtures shared with WinUI and preserves their version 3 payloads', () => {
   for (const version of [1, 2, 3]) {
-    const file = new URL(`../shared/contracts/backup/fixtures/v${version}.json`, import.meta.url);
+    const file = new URL(`../../../shared/contracts/backup/fixtures/v${version}.json`, import.meta.url);
     const input = readFileSync(file, 'utf8');
     assert.deepEqual(JSON.parse(serializeBackup(parseBackup(input))), {
       version: 3,
