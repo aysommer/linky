@@ -96,7 +96,7 @@ enum GraphSmokeTest {
             (await openKeyboardMenu(card))[0].click();
             const editInput = await waitFor(() => document.querySelector('#relationship-form input'), 'keyboard edit');
             await waitFor(() => document.activeElement === editInput &&
-                getComputedStyle(editInput).outlineStyle !== 'none', 'visible editor focus');
+                parseFloat(getComputedStyle(editInput).outlineWidth) >= 2, 'visible editor focus');
             setName(editInput, 'Updated Smoke Contact');
             await save();
             const edited = await waitFor(() => findCard('Updated Smoke Contact'), 'edited acquaintance');
@@ -169,9 +169,6 @@ enum GraphSmokeTest {
             await waitFor(() => innerWidth <= 325 && innerHeight <= 345, 'compact window at 125 percent');
             const page = document.documentElement;
             if (page.scrollWidth > page.clientWidth + 1) throw new Error('The compact graph overflows horizontally.');
-            const close = document.querySelector('[role="dialog"] footer button');
-            if (close) close.click();
-            document.querySelector('.app-header-actions button').click();
             const dialog = await waitFor(() => document.querySelector('[role="dialog"]'), 'compact settings dialog');
             const body = dialog.querySelector('.dialog-body');
             const done = dialog.querySelector('footer button');
