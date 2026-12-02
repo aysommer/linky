@@ -19,7 +19,8 @@ struct Linky {
 @MainActor
 final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private var window: NSWindow?
-    private let smokeTest = CommandLine.arguments.contains("--smoke-test")
+    private let smokeReopen = CommandLine.arguments.contains("--smoke-reopen")
+    private var smokeTest: Bool { smokeReopen || CommandLine.arguments.contains("--smoke-test") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let resources = Bundle.main.resourceURL else {
@@ -29,7 +30,24 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
 
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(BundleAssets(root: resources.appendingPathComponent("Web")), forURLScheme: "linky")
-        if smokeTest { configuration.websiteDataStore = .nonPersistent() }
+        let desktopData: DesktopData
+        do {
+            let directory: URL
+            if smokeTest {
+                configuration.websiteDataStore = .nonPersistent()
+                directory = ProcessInfo.processInfo.environment["LINKY_SMOKE_DIRECTORY"]
+                    .map { URL(fileURLWithPath: $0, isDirectory: true) }
+                    ?? FileManager.default.temporaryDirectory.appendingPathComponent("Linky-" + UUID().uuidString)
+            } else {
+                directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                    appropriateFor: nil, create: true).appendingPathComponent("Linky", isDirectory: true)
+            }
+            desktopData = try DesktopData(directory: directory)
+            try desktopData.attach(to: configuration.userContentController)
+        } catch {
+            reportFailure("Linky could not read its saved data. " + error.localizedDescription)
+            return
+        }
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
 
@@ -44,10 +62,12 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         window.contentView = webView
         window.center()
         self.window = window
+        desktopData.window = window
         installMenu()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
         webView.load(URLRequest(url: BundleAssets.home))
+        desktopData.showRecoveryNotice()
 
         if smokeTest {
             DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
@@ -68,11 +88,17 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         guard smokeTest else { return }
         Task { @MainActor in
             do {
-                try await GraphSmokeTest.run(in: webView)
-                print("Verified the offline graph, controls, context menu, and appearance.")
+                if smokeReopen {
+                    try await GraphSmokeTest.verifyReopened(in: webView)
+                    print("Verified the saved graph, language, and theme after relaunch.")
+                } else {
+                    try await GraphSmokeTest.run(in: webView)
+                    print("Verified the offline graph, controls, context menu, and appearance.")
+                }
                 exit(EXIT_SUCCESS)
             } catch {
-                reportFailure(error.localizedDescription)
+                let details = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String
+                reportFailure(details ?? error.localizedDescription)
             }
         }
     }

@@ -43,6 +43,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm test
       - name: Build the Universal 2 app
         run: apps/macos/build.sh release universal
       - name: Check architectures and run the bundled graph
@@ -53,4 +54,7 @@ jobs:
           binary=apps/macos/dist/release/universal/Linky.app/Contents/MacOS/Linky
           test -s apps/macos/dist/release/universal/Linky.app/Contents/Resources/Linky.icns
           xcrun lipo "$binary" -verify_arch x86_64 arm64
+          export LINKY_SMOKE_DIRECTORY="$(mktemp -d)"
+          trap 'rm -rf "$LINKY_SMOKE_DIRECTORY"' EXIT
           "$binary" --smoke-test
+          "$binary" --smoke-reopen

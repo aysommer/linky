@@ -1,8 +1,11 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { commitDesktopValue, platformStorage } from './platform-storage.ts';
 import { canLinkFamilyBranch, occupiedParent } from '../features/relationships/relationships.ts';
 import type { Person, RelationshipDetails } from '../types/relationships';
+
+const STORAGE_KEY = 'linky-relationships';
 
 type RelationshipState = {
   people: readonly Person[];
@@ -51,8 +54,15 @@ export const useRelationshipStore = create<RelationshipState>()(
       })),
     }),
     {
-      name: 'linky-relationships',
+      name: STORAGE_KEY,
+      storage: createJSONStorage(() => platformStorage),
       partialize: ({ people }) => ({ people }),
     },
   ),
 );
+
+export async function restorePeople(people: readonly Person[]): Promise<void> {
+  const normalized = clearInvalidBranches(people);
+  await commitDesktopValue(STORAGE_KEY, JSON.stringify({ state: { people: normalized }, version: 0 }));
+  useRelationshipStore.getState().replacePeople(normalized);
+}

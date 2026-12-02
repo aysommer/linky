@@ -1,10 +1,11 @@
+import { platformStorage } from '../data/platform-storage.ts';
 import type { ResolvedTheme, ThemePreference } from '../types/theme';
 
 const THEME_KEY = 'linky-theme';
 
 export function readThemePreference(): ThemePreference {
   try {
-    const value = window.localStorage.getItem(THEME_KEY);
+    const value = platformStorage.getItem(THEME_KEY);
     if (value === 'light' || value === 'dark') return value;
   } catch {
     return 'system';
@@ -14,7 +15,7 @@ export function readThemePreference(): ThemePreference {
 
 export function saveThemePreference(preference: ThemePreference) {
   try {
-    window.localStorage.setItem(THEME_KEY, preference);
+    platformStorage.setItem(THEME_KEY, preference);
   } catch {
     // The current selection still applies when storage is unavailable.
   }

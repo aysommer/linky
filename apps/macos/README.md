@@ -21,9 +21,21 @@ apps/macos/build.sh release universal
 open apps/macos/dist/release/universal/Linky.app
 ```
 
-The script uses an ad hoc signature for local development. The app uses
-WKWebView storage in this stage. Native data integration and distribution
-are planned.
+The script uses an ad hoc signature for local development.
+
+## Store and back up a graph
+
+Linky saves the graph, language, and theme in
+`~/Library/Application Support/Linky/state.json`. It reads any previously
+saved WKWebView values when the native file lacks them. The app uses a
+temporary copy while writing the file so an incomplete write does not
+replace the previous state.
+
+Use Settings to export a version 3 JSON backup through the system save
+panel or read a version 1 to 3 backup through the open panel. Linky shows
+the relationship count before replacing the graph. If the local file is
+unreadable, restore a JSON backup in Settings. Linky preserves the original
+in a separate file before applying the replacement.
 
 ## Check startup
 

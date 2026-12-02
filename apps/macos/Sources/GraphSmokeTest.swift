@@ -72,6 +72,27 @@ enum GraphSmokeTest {
                     Math.abs(me.y + me.height / 2 - (bounds.y + bounds.height / 2)) < 2;
             }, 'fit view centers Me');
             """)
+        try await check(in: view, """
+            document.querySelector('.app-header-actions button').click();
+            const theme = await waitFor(() => document.querySelector('#theme-preference'), 'theme selector');
+            theme.value = 'dark';
+            theme.dispatchEvent(new Event('change', { bubbles: true }));
+            const language = document.querySelector('#language-preference');
+            language.value = 'ru';
+            language.dispatchEvent(new Event('change', { bubbles: true }));
+            await waitFor(() => document.documentElement.lang === 'ru', 'Russian preference');
+            """)
+    }
+
+    static func verifyReopened(in view: WKWebView) async throws {
+        NSApp.appearance = NSAppearance(named: .aqua)
+        try await check(in: view, """
+            await waitFor(() => document.documentElement.lang === 'ru' &&
+                document.documentElement.classList.contains('dark'), 'restored preferences');
+            document.querySelectorAll('.layer-option')[1].click();
+            await waitFor(() => Array.from(document.querySelectorAll('.relationship-name'))
+                .some(name => name.textContent === 'Smoke Contact'), 'restored acquaintance');
+            """)
     }
 
     private static func check(in view: WKWebView, _ body: String) async throws {

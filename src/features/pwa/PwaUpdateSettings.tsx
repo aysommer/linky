@@ -1,4 +1,5 @@
 import { Button } from '../../controls/button';
+import { desktopVersion } from '../../data/platform-storage';
 import { useTranslation } from '../../i18n/context';
 import type { MessageKey } from '../../i18n/en';
 import type { PwaUpdate } from './usePwaUpdate';
@@ -16,6 +17,7 @@ const STATUS_MESSAGES: Record<PwaUpdate['status'], MessageKey> = {
 
 export function PwaUpdateSettings({ status, check, apply }: PwaUpdate) {
   const t = useTranslation();
+  const version = desktopVersion();
   const available = status === 'available' || status === 'applying';
 
   return (
@@ -25,7 +27,8 @@ export function PwaUpdateSettings({ status, check, apply }: PwaUpdate) {
       </header>
       <div className="settings-row">
         <div>
-          <p className="settings-description" role="status">{t(STATUS_MESSAGES[status])}</p>
+          {version === undefined ? null : <p className="settings-description">{t('installedVersion', { version })}</p>}
+          <p className="settings-description" role="status">{t(version === undefined ? STATUS_MESSAGES[status] : 'desktopUpdatesUnavailable')}</p>
         </div>
         {available ? (
           <Button variant="primary" disabled={status === 'applying'} onClick={() => void apply()}>

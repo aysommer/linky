@@ -1,3 +1,4 @@
+import { platformStorage } from '../data/platform-storage.ts';
 import { en } from './en.ts';
 import type { MessageKey } from './en';
 import { ru } from './ru.ts';
@@ -15,7 +16,7 @@ export function resolveLanguage(saved: string | null, browserLanguage: string): 
 export function readLanguage(): Language {
   let saved: string | null = null;
   try {
-    saved = window.localStorage.getItem(LANGUAGE_KEY);
+    saved = platformStorage.getItem(LANGUAGE_KEY);
   } catch {
     // The browser preference still applies when storage is unavailable.
   }
@@ -24,7 +25,7 @@ export function readLanguage(): Language {
 
 export function saveLanguage(language: Language) {
   try {
-    window.localStorage.setItem(LANGUAGE_KEY, language);
+    platformStorage.setItem(LANGUAGE_KEY, language);
   } catch {
     // The current selection still applies when storage is unavailable.
   }
