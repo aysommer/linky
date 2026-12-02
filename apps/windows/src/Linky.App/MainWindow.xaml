@@ -16,7 +16,7 @@
                 <TextBlock x:Name="Brand" Text="Linky" FontFamily="{StaticResource LinkyUIFont}" FontSize="20"
                            FontWeight="SemiBold" CharacterSpacing="-60" Foreground="{ThemeResource LinkyInkBrush}"
                            VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
-                <Button x:Name="SettingsButton" Content="Settings"
+                <Button x:Name="SettingsButton" AutomationProperties.AutomationId="Settings" Content="Settings"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Click="OpenSettings" />
             </Grid>
         </Border>

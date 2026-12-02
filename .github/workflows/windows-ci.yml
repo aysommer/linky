@@ -27,10 +27,46 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Test the core
         run: dotnet test apps/windows/tests/Linky.Core.Tests --configuration Release
-      - name: Build and open WinUI with the README command
-        shell: pwsh
+      - name: Build WinUI and verify the dialogs
+        shell: powershell
         working-directory: apps/windows
         run: |
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+
+          function Find-VisibleControl($id) {
+            $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+            $processCondition = [System.Windows.Automation.PropertyCondition]::new(
+              [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $app.Id)
+            $idCondition = [System.Windows.Automation.PropertyCondition]::new(
+              [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+
+            foreach ($window in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $processCondition)) {
+              foreach ($control in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $idCondition)) {
+                if (-not $control.Current.IsOffscreen -and -not $control.Current.BoundingRectangle.IsEmpty) {
+                  return $control
+                }
+              }
+            }
+          }
+
+          function Wait-Control($id, [switch]$Closed) {
+            for ($attempt = 0; $attempt -lt 40; $attempt++) {
+              try { $control = Find-VisibleControl $id }
+              catch [System.Windows.Automation.ElementNotAvailableException] { continue }
+              if ($Closed -and -not $control) { return }
+              if (-not $Closed -and $control) { return $control }
+              Start-Sleep -Milliseconds 250
+            }
+            throw "Unexpected visibility for control '$id' (expected closed: $Closed)."
+          }
+
+          function Invoke-Control($id) {
+            $control = Wait-Control $id
+            $pattern = $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+            $pattern.Invoke()
+          }
+
           $dotnet = Start-Process -FilePath dotnet -ArgumentList @(
             'run', '--project', 'src/Linky.App/Linky.App.csproj', '--configuration', 'Debug', '-p:Platform=x64'
           ) -NoNewWindow -PassThru
@@ -45,7 +81,16 @@ jobs:
             if (-not $app -or $app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'Linky') {
               throw 'The Linky window did not open.'
             }
-            Start-Sleep -Seconds 2
+            Invoke-Control 'Settings'
+            $null = Wait-Control 'ThemePreference'
+            Invoke-Control 'LinkyDialogClose'
+            Wait-Control 'ThemePreference' -Closed
+
+            Invoke-Control 'AddRelative'
+            $null = Wait-Control 'RelationshipName'
+            Invoke-Control 'LinkyDialogClose'
+            Wait-Control 'RelationshipName' -Closed
+
             $app.Refresh()
             if ($app.HasExited) { throw "Linky exited with code $($app.ExitCode) after opening." }
           } finally {
