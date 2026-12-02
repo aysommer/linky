@@ -9,7 +9,7 @@ Use macOS 14 or later, Node.js 24 LTS, and the Xcode command-line tools.
 Run these commands from the repository root.
 
 ```sh
-npm ci
+npm --prefix apps/web ci
 apps/macos/build.sh
 open apps/macos/dist/debug/native/Linky.app
 ```

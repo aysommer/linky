@@ -23,8 +23,7 @@ if [[ "$(uname -s)" != Darwin ]]; then
     exit 1
 fi
 
-cd "$root"
-npm run build:macos
+npm --prefix "$root/apps/web" run build:macos
 
 output="$app_dir/dist/$configuration/$architecture"
 mkdir -p "$output"

@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => ({
   base: mode === 'macos' ? './' : '/',
   build: {
-    outDir: mode === 'macos' ? '../macos/dist/web' : '../../dist',
+    outDir: mode === 'macos' ? '../macos/dist/web' : 'dist',
     emptyOutDir: true,
   },
   plugins: [

@@ -10,7 +10,7 @@ Install Node.js 24 LTS and run this command from the repository root on Linux,
 macOS, or Windows. On Windows, you can also double-click `build.bat`.
 
 ```sh
-npm run linky
+node linky.mjs
 ```
 
 Choose an application and action with the arrow keys and Enter. Press Esc to
@@ -21,7 +21,7 @@ WinUI development and production builds run on Windows.
 | Action | Web | Windows |
 | --- | --- | --- |
 | Development | Starts Vite and opens the browser. | Builds and starts the Debug executable. |
-| Production | Builds `dist/` and opens the production preview. | Builds and starts a self-contained Release executable. |
+| Production | Builds `apps/web/dist/` and opens the production preview. | Builds and starts a self-contained Release executable. |
 | Install | Opens the production preview so you can install the PWA in your browser. | Opens GitHub Releases. On Windows, you can also open a local installer. |
 
 WinUI builds require the [.NET and Windows SDKs](apps/windows/README.md#build-from-source).
@@ -30,15 +30,15 @@ For a non-interactive build, pass the application and mode directly. Use
 runs the Vite server. Press Ctrl+C to stop it.
 
 ```sh
-npm run linky -- build web --mode production --no-open
-npm run linky -- build windows --mode production --platform arm64 --no-open
+node linky.mjs build web --mode production --no-open
+node linky.mjs build windows --mode production --platform arm64 --no-open
 ```
 
 To open a downloaded installer on Windows, pass its path with `--file`. This uses the
 system installer and does not require a build SDK.
 
 ```sh
-npm run linky -- install windows --file ./Linky.appinstaller
+node linky.mjs install windows --file ./Linky.appinstaller
 ```
 
 See the [Windows release instructions](apps/windows/README.md#prepare-a-release)
@@ -49,7 +49,7 @@ A [macOS development build](apps/macos/README.md) is available from source.
 ## Run the web app
 
 The source is in `apps/web/`, alongside `apps/windows/` and `apps/macos/`.
-Install Node.js 24 LTS, then run these commands from the repository root.
+Run these commands from `apps/web/`.
 
 ```sh
 npm ci
@@ -58,7 +58,7 @@ npm run dev
 
 Open the address printed by Vite. To test the installable version locally,
 run `npm run build` and `npm run preview`. Deploy the contents of `dist/` at
-the root of an HTTPS origin.
+the root of an HTTPS origin. On Vercel, use `apps/web` as the project root.
 
 ## Use the graph
 
@@ -104,7 +104,7 @@ if you need to move to a new browser profile or site address.
 
 ## Verify changes
 
-Run `npm test` and `npm run build` before opening a pull request. For changes
+Run `npm test` and `npm run build` from `apps/web/` before opening a pull request. For changes
 to offline behavior, test the production preview after the service worker
 activates. Take the browser offline, reload, edit a relationship, and
 reload again to check that the change persists.

@@ -6,21 +6,22 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('./', import.meta.url));
 const windows = process.platform === 'win32';
 const mac = process.platform === 'darwin';
 const releases = 'https://github.com/aysommer/linky/releases';
+const web = join(root, 'apps/web');
 const project = join(root, 'apps/windows/src/Linky.App/Linky.App.csproj');
 const stdin = process.stdin;
 const stdout = process.stdout;
 
 const help = `Linky
 
-  npm run linky
-  npm run linky -- build web|windows --mode development|production [--no-open]
-  npm run linky -- build windows --mode production --platform arm64 --no-open
-  npm run linky -- install web
-  npm run linky -- install windows [--file <installer>]
+  node linky.mjs
+  node linky.mjs build web|windows --mode development|production [--no-open]
+  node linky.mjs build windows --mode production --platform arm64 --no-open
+  node linky.mjs install web
+  node linky.mjs install windows [--file <installer>]
 
 Windows builds require the .NET and Windows SDKs. Web builds use Node.js 24 LTS.`;
 
@@ -62,11 +63,11 @@ function select(prompt, options) {
   });
 }
 
-function run(command, args, { capture = false, env = process.env } = {}) {
+function run(command, args, { capture = false, env = process.env, cwd = root } = {}) {
   return new Promise((resolveRun, reject) => {
     let result = '';
     const child = spawn(command, args, {
-      cwd: root,
+      cwd,
       env,
       stdio: capture ? ['inherit', 'pipe', 'inherit'] : 'inherit',
     });
@@ -85,16 +86,17 @@ function run(command, args, { capture = false, env = process.env } = {}) {
 }
 
 function npm(args) {
+  const options = { cwd: web };
   if (process.env.npm_execpath) {
-    return run(process.execPath, [process.env.npm_execpath, ...args]);
+    return run(process.execPath, [process.env.npm_execpath, ...args], options);
   }
-  if (windows) return run('cmd.exe', ['/d', '/c', 'npm.cmd', ...args]);
-  return run('npm', args);
+  if (windows) return run('cmd.exe', ['/d', '/c', 'npm.cmd', ...args], options);
+  return run('npm', args, options);
 }
 
 async function buildWeb(mode, noOpen, installing) {
-  const installedLock = join(root, 'node_modules/.package-lock.json');
-  const lock = join(root, 'package-lock.json');
+  const installedLock = join(web, 'node_modules/.package-lock.json');
+  const lock = join(web, 'package-lock.json');
   if (!existsSync(installedLock) || statSync(lock).mtimeMs > statSync(installedLock).mtimeMs) {
     await npm(['ci']);
     if (process.exitCode) return;
@@ -107,7 +109,7 @@ async function buildWeb(mode, noOpen, installing) {
 
   await npm(['run', 'build']);
   if (process.exitCode) return;
-  console.log(`Built ${join(root, 'dist')}`);
+  console.log(`Built ${join(web, 'dist')}`);
   if (installing) console.log('Use the browser install command to install Linky. Press Ctrl+C to stop the preview.');
   if (!noOpen || installing) await npm(['run', 'preview', '--', '--open']);
 }
