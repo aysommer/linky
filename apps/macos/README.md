@@ -1,15 +1,15 @@
 # Linky for macOS
 
-The Swift and AppKit shell runs the shared React interface in WKWebView.
-It serves assets from the app bundle and loads the graph without a web server.
+Linky uses SwiftUI controls in an AppKit window. The graph is drawn with
+SwiftUI Canvas. Its light and dark colors, Geist font, card dimensions, and
+graph routing follow the web app.
 
 ## Build
 
-Use macOS 14 or later, Node.js 24 LTS, and the Xcode command-line tools.
-Run these commands from the repository root.
+Use macOS 14 or later and the Xcode command-line tools. Run the build from the
+repository root.
 
 ```sh
-npm --prefix apps/web ci
 apps/macos/build.sh
 open apps/macos/dist/debug/native/Linky.app
 ```
@@ -23,52 +23,27 @@ open apps/macos/dist/release/universal/Linky.app
 
 The script uses an ad hoc signature for local development.
 
-## Store and back up a graph
+## Use the graph
 
-Linky saves the graph, language, and theme in
-`~/Library/Application Support/Linky/state.json`. It reads any previously
-saved WKWebView values when the native file lacks them. The app uses a
-temporary copy while writing the file so an incomplete write does not
-replace the previous state.
+Choose a layer in the toolbar. Click a relationship card to edit it, or use
+secondary click for Edit and Delete. Drag the graph to pan. Pinch or use the
+controls in the lower-left corner to zoom or fit the graph.
 
-Use Settings to export a version 3 JSON backup through the system save
-panel or read a version 1 to 3 backup through the open panel. Linky shows
-the relationship count before replacing the graph. If the local file is
-unreadable, restore a JSON backup in Settings. Linky preserves the original
-in a separate file before applying the replacement.
+In Settings, choose a theme and language or open the JSON backup tools. Linky
+reads version 1 to 3 backups and exports version 3. It shows the relationship
+count and asks for confirmation before replacing the graph.
 
-## Check startup
+The graph and preferences are stored in
+`~/Library/Application Support/Linky/state.json`. The native app reads this
+file from previous versions. If the file is unreadable, restore a JSON
+backup in Settings. Linky copies the original before writing the replacement.
 
-The app uses the web icon for Finder and the Dock. In the graph, two-finger
-scrolling pans and pinching zooms. Secondary click and Control-click open
-the relationship menu.
+## Verify the app
 
-Pass `--smoke-test` to the executable to check startup, layer switching,
-the relationship menu, zoom, and live appearance changes in WKWebView.
-The app uses a temporary web data store for this check and exits with a
-status code.
+The macOS workflow builds a Universal 2 app and runs it on Intel and Apple
+Silicon. The smoke checks cover native startup, family and social layout,
+saved preferences, relaunch, and a JSON import and export round trip.
 
 ```sh
 apps/macos/dist/release/universal/Linky.app/Contents/MacOS/Linky --smoke-test
 ```
-
-## Keyboard and accessibility
-
-Use Tab and Shift+Tab to move through controls. Use the arrow keys to change
-the focused graph layer. On a focused relationship card, press Enter to
-edit or Shift+F10 to open Edit and Delete. Use Escape to dismiss a menu or
-dialog. The View menu changes the interface zoom without changing the
-graph zoom controls.
-
-The macOS workflow builds one Universal 2 app and runs that same bundle on
-Intel and Apple Silicon. Its checks exercise the local-only graph, keyboard
-menu, focus restoration, relationship edits and deletion, JSON backup, and
-a compact window at 125 percent zoom.
-
-For a VoiceOver check on a Mac, navigate from Settings to the group for
-choosing the graph layer. Confirm that VoiceOver announces the selected
-layer, the name on each focused card, the editor title and input labels,
-and the two actions in the relationship menu. Cancel deletion and confirm
-that focus returns to the card. Repeat in English and Russian. Compare the
-graph and dialog layouts with the web app using the same viewport, theme,
-language, and backup.

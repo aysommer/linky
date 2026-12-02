@@ -1,20 +1,124 @@
-import AppKit
-import UniformTypeIdentifiers
-import WebKit
+import Foundation
 
-@MainActor
-final class DesktopData: NSObject, WKScriptMessageHandlerWithReply {
-    private static let keys: Set<String> = ["linky-language", "linky-relationships", "linky-theme"]
-    private let file: URL
-    private let testBackupDirectory: URL?
+enum Category: String, Codable, CaseIterable {
+    case relative, friend, acquaintance
+
+    var addKey: String {
+        switch self {
+        case .relative: return "addRelative"
+        case .friend: return "addFriend"
+        case .acquaintance: return "addAcquaintance"
+        }
+    }
+}
+
+struct Person: Codable, Identifiable, Equatable {
+    var id = UUID().uuidString
+    var displayName = ""
+    var category: Category
+    var kinshipType: String?
+    var kinshipLabel: String?
+    var lineageViaId: String?
+    var meetingYear: Int?
+
+    static let kinships = [
+        "Father", "Mother", "Grandfather", "Grandmother", "Great-grandfather", "Great-grandmother",
+        "Brother", "Sister", "Son", "Daughter", "Grandson", "Granddaughter", "Great-grandson",
+        "Great-granddaughter", "Uncle", "Aunt", "Cousin", "Nephew", "Niece", "Spouse", "Partner",
+        "Stepfather", "Stepmother", "Stepbrother", "Stepsister", "Other",
+    ]
+    private static let generations = [
+        "great-grandfather": -3, "great-grandmother": -3, "grandfather": -2, "grandmother": -2,
+        "father": -1, "mother": -1, "son": 1, "daughter": 1, "grandson": 2, "granddaughter": 2,
+        "great-grandson": 3, "great-granddaughter": 3,
+    ]
+
+    var generation: Int {
+        guard category == .relative else { return 0 }
+        return Self.generations[(kinshipType ?? kinshipLabel ?? "").trimmed.lowercased()] ?? 0
+    }
+
+    var hasDetail: Bool { kinshipType != nil || kinshipLabel != nil || meetingYear != nil }
+
+    func canLink(through via: Person) -> Bool {
+        abs(generation) > 1 && via.generation == generation - (generation < 0 ? -1 : 1)
+    }
+}
+
+extension String {
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+struct Backup: Codable {
+    var version: Int = 3
+    var people: [Person]
+
+    static func read(_ data: Data) throws -> Backup {
+        let backup = try JSONDecoder().decode(Self.self, from: data)
+        guard (1...3).contains(backup.version) else { throw DataIssue("backupErrorVersion") }
+        try validate(backup.people)
+        return backup
+    }
+
+    static func validate(_ people: [Person]) throws {
+        var index: [String: Person] = [:]
+        var parents = Set<String>()
+        for person in people {
+            guard !person.id.trimmed.isEmpty, !person.displayName.trimmed.isEmpty,
+                  index.updateValue(person, forKey: person.id) == nil else {
+                throw DataIssue("backupErrorUnknown")
+            }
+            if person.category == .relative {
+                guard person.meetingYear == nil,
+                      person.kinshipType.map(Person.kinships.contains) ?? true,
+                      person.kinshipLabel.map({ !$0.trimmed.isEmpty }) ?? true else {
+                    throw DataIssue("backupErrorUnknown")
+                }
+                if let type = person.kinshipType, ["Father", "Mother"].contains(type),
+                   !parents.insert(type).inserted {
+                    throw DataIssue(type == "Father" ? "backupErrorFather" : "backupErrorMother")
+                }
+            } else {
+                guard person.kinshipType == nil, person.kinshipLabel == nil, person.lineageViaId == nil else {
+                    throw DataIssue("backupErrorUnknown")
+                }
+                if let year = person.meetingYear,
+                   !(1000...Calendar.current.component(.year, from: Date())).contains(year) {
+                    throw DataIssue("invalidYear")
+                }
+            }
+        }
+        for person in people {
+            if let id = person.lineageViaId, index[id].map(person.canLink(through:)) != true {
+                throw DataIssue("backupErrorUnknown")
+            }
+        }
+    }
+}
+
+struct DataIssue: Error {
+    let key: String
+    init(_ key: String) { self.key = key }
+}
+
+struct DesktopData {
+    private struct Snapshot: Codable {
+        struct State: Codable { var people: [Person] }
+        var state: State
+        var version = 0
+    }
+
+    let file: URL
     private var values: [String: String] = [:]
-    private var choosingFile = false
+    private(set) var people: [Person] = []
     private(set) var needsRecovery = false
 
-    weak var window: NSWindow?
+    var language: String {
+        values["linky-language"] ?? (Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en")
+    }
+    var theme: String { values["linky-theme"] ?? "system" }
 
-    init(directory: URL, testBackupDirectory: URL? = nil) throws {
-        self.testBackupDirectory = testBackupDirectory
+    init(directory: URL) throws {
         file = directory.appendingPathComponent("state.json")
         let data: Data
         do {
@@ -22,159 +126,43 @@ final class DesktopData: NSObject, WKScriptMessageHandlerWithReply {
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             return
         }
-
         do {
             values = try JSONDecoder().decode([String: String].self, from: data)
             if let graph = values["linky-relationships"] {
-                let snapshot = try JSONSerialization.jsonObject(with: Data(graph.utf8)) as? [String: Any]
-                let state = snapshot?["state"] as? [String: Any]
-                needsRecovery = state?["people"] as? [[String: Any]] == nil
+                let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(graph.utf8))
+                try Backup.validate(snapshot.state.people)
+                people = snapshot.state.people
             }
         } catch {
             needsRecovery = true
         }
-        if needsRecovery { values = [:] }
     }
 
-    func showRecoveryNotice() {
-        guard needsRecovery, let window else { return }
-        let alert = NSAlert()
-        alert.messageText = "Linky could not read the saved graph"
-        alert.informativeText = "The original file is intact. Open Settings and restore a JSON backup to resume saving."
-        alert.beginSheetModal(for: window)
+    mutating func save(people: [Person], language: String, theme: String, restoring: Bool = false) throws {
+        guard !needsRecovery || restoring else { throw DataIssue("recoveryDescription") }
+        try Backup.validate(people)
+        let encoder = JSONEncoder()
+        let snapshot = Snapshot(state: .init(people: people))
+        var next = values
+        next["linky-relationships"] = String(decoding: try encoder.encode(snapshot), as: UTF8.self)
+        next["linky-language"] = language
+        next["linky-theme"] = theme
+        let directory = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if needsRecovery {
+            try FileManager.default.copyItem(at: file,
+                to: directory.appendingPathComponent("state-unreadable-" + UUID().uuidString + ".json"))
+        }
+        try encoder.encode(next).write(to: file, options: .atomic)
+        values = next
+        self.people = people
+        needsRecovery = false
     }
 
-    func attach(to controller: WKUserContentController) throws {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        let bootstrap: [String: Any] = ["version": version, "values": values, "recovery": needsRecovery]
-        let payload = try JSONSerialization.data(withJSONObject: bootstrap)
-        let script = "window.linkyDesktop = " + String(decoding: payload, as: UTF8.self) + ";"
-        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        controller.addScriptMessageHandler(self, contentWorld: .page, name: "linkyDesktop")
-    }
-
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
-                               replyHandler: @escaping (Any?, String?) -> Void) {
-        let origin = message.frameInfo.request.url
-        guard message.frameInfo.isMainFrame,
-              origin?.scheme == BundleAssets.home.scheme, origin?.host == BundleAssets.home.host,
-              let request = message.body as? [String: Any], let action = request["action"] as? String else {
-            replyHandler(nil, "Invalid Linky request.")
-            return
-        }
-
-        switch action {
-        case "set":
-            saveValue(request, reply: replyHandler)
-        case "openBackup":
-            chooseBackup(reply: replyHandler)
-        case "saveBackup":
-            guard let contents = request["contents"] as? String else {
-                replyHandler(nil, "Missing backup contents.")
-                return
-            }
-            exportBackup(contents, reply: replyHandler)
-        default:
-            replyHandler(nil, "Unknown Linky request.")
-        }
-    }
-
-    private func saveValue(_ request: [String: Any], reply: (Any?, String?) -> Void) {
-        guard let key = request["key"] as? String, Self.keys.contains(key),
-              let value = request["value"], value is String || value is NSNull else {
-            reply(nil, "Invalid Linky storage key or value.")
-            return
-        }
-
-        do {
-            if needsRecovery {
-                guard key == "linky-relationships", request["silent"] as? Bool == true, value is String else {
-                    reply(nil, "Restore a backup to resume saving.")
-                    return
-                }
-                let recovered = file.deletingLastPathComponent()
-                    .appendingPathComponent("state-unreadable-" + UUID().uuidString + ".json")
-                try FileManager.default.copyItem(at: file, to: recovered)
-            }
-            var next = values
-            next[key] = value as? String
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(next).write(to: file, options: .atomic)
-            values = next
-            needsRecovery = false
-            reply(true, nil)
-        } catch {
-            reply(nil, "Linky could not save its data.")
-            if request["silent"] as? Bool != true, let window, window.attachedSheet == nil {
-                let alert = NSAlert(error: error)
-                alert.messageText = "Linky could not save its data"
-                alert.beginSheetModal(for: window)
-            }
-        }
-    }
-
-    private func chooseBackup(reply: @escaping (Any?, String?) -> Void) {
-        if let testBackupDirectory {
-            readBackup(at: testBackupDirectory.appendingPathComponent("import.json"), reply: reply)
-            return
-        }
-        guard let window, !choosingFile else {
-            reply(NSNull(), nil)
-            return
-        }
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        choosingFile = true
-        panel.beginSheetModal(for: window) { response in
-            self.choosingFile = false
-            guard response == .OK, let url = panel.url else {
-                reply(NSNull(), nil)
-                return
-            }
-            self.readBackup(at: url, reply: reply)
-        }
-    }
-
-    private func readBackup(at url: URL, reply: (Any?, String?) -> Void) {
-        do {
-            let text = try String(contentsOf: url, encoding: .utf8)
-            reply(["name": url.lastPathComponent, "contents": text], nil)
-        } catch {
-            reply(nil, "Linky could not read the backup.")
-        }
-    }
-
-    private func exportBackup(_ contents: String, reply: @escaping (Any?, String?) -> Void) {
-        if let testBackupDirectory {
-            writeBackup(contents, to: testBackupDirectory.appendingPathComponent("export.json"), reply: reply)
-            return
-        }
-        guard let window, !choosingFile else {
-            reply(false, nil)
-            return
-        }
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "linky-backup.json"
-        choosingFile = true
-        panel.beginSheetModal(for: window) { response in
-            self.choosingFile = false
-            guard response == .OK, let url = panel.url else {
-                reply(false, nil)
-                return
-            }
-            self.writeBackup(contents, to: url, reply: reply)
-        }
-    }
-
-    private func writeBackup(_ contents: String, to url: URL, reply: (Any?, String?) -> Void) {
-        do {
-            try contents.write(to: url, atomically: true, encoding: .utf8)
-            reply(true, nil)
-        } catch {
-            reply(nil, "Linky could not write the backup.")
-        }
+    func backup() throws -> Data {
+        guard !needsRecovery else { throw DataIssue("recoveryDescription") }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(Backup(people: people))
     }
 }

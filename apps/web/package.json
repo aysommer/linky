@@ -8,8 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test": "node --test",
-    "build:macos": "npm run typecheck && vite build --mode macos"
+    "test": "node --test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

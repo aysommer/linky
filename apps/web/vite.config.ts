@@ -2,15 +2,10 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ mode }) => ({
-  base: mode === 'macos' ? './' : '/',
-  build: {
-    outDir: mode === 'macos' ? '../macos/dist/web' : 'dist',
-    emptyOutDir: true,
-  },
+export default defineConfig({
   plugins: [
     react(),
-    mode !== 'macos' && VitePWA({
+    VitePWA({
       registerType: 'prompt',
       injectRegister: false,
       includeManifestIcons: false,
@@ -43,4 +38,4 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
-}));
+});
