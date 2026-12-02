@@ -51,3 +51,24 @@ status code.
 ```sh
 apps/macos/dist/release/universal/Linky.app/Contents/MacOS/Linky --smoke-test
 ```
+
+## Keyboard and accessibility
+
+Use Tab and Shift+Tab to move through controls. Use the arrow keys to change
+the focused graph layer. On a focused relationship card, press Enter to
+edit or Shift+F10 to open Edit and Delete. Use Escape to dismiss a menu or
+dialog. The View menu changes the interface zoom without changing the
+graph zoom controls.
+
+The macOS workflow builds one Universal 2 app and runs that same bundle on
+Intel and Apple Silicon. Its checks exercise the local-only graph, keyboard
+menu, focus restoration, relationship edits and deletion, JSON backup, and
+a compact window at 125 percent zoom.
+
+For a VoiceOver check on a Mac, navigate from Settings to the group for
+choosing the graph layer. Confirm that VoiceOver announces the selected
+layer, the name on each focused card, the editor title and input labels,
+and the two actions in the relationship menu. Cancel deletion and confirm
+that focus returns to the card. Repeat in English and Russian. Compare the
+graph and dialog layouts with the web app using the same viewport, theme,
+language, and backup.

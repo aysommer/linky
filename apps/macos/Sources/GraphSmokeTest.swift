@@ -44,16 +44,27 @@ enum GraphSmokeTest {
             await waitFor(() => document.documentElement.classList.contains('dark'), 'live dark appearance');
             document.querySelectorAll('.layer-option')[1].click();
             const add = await waitFor(() => document.querySelector('.add-actions button:nth-child(2)'), 'social layer');
-            add.click();
-            const input = await waitFor(() => document.querySelector('#relationship-form input'), 'relationship editor');
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Smoke Contact');
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            const save = await waitFor(() => {
-                const button = document.querySelector('button[form="relationship-form"]');
-                return button && !button.disabled && button;
-            }, 'enabled Save button');
-            save.click();
-            const card = await waitFor(() => document.querySelector('button.relationship-card[data-category="acquaintance"]'), 'acquaintance card');
+            const setName = (input, name) => {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, name);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            };
+            const save = async () => {
+                const button = await waitFor(() => {
+                    const button = document.querySelector('button[form="relationship-form"]');
+                    return button && !button.disabled && button;
+                }, 'enabled Save button');
+                button.click();
+            };
+            const findCard = (name) => Array.from(document.querySelectorAll('button.relationship-card'))
+                .find(button => button.querySelector('.relationship-name')?.textContent === name);
+            async function addContact(name) {
+                add.click();
+                const input = await waitFor(() => document.querySelector('#relationship-form input'), 'relationship editor');
+                setName(input, name);
+                await save();
+                return await waitFor(() => findCard(name), 'saved acquaintance');
+            }
+            const card = await addContact('Smoke Contact');
             for (const control of [false, true]) {
                 const bounds = card.getBoundingClientRect();
                 card.dispatchEvent(new MouseEvent('contextmenu', {
@@ -69,6 +80,40 @@ enum GraphSmokeTest {
                 document.querySelector('.dialog-footer button:not(.dialog-delete-action):not([form])').click();
                 await waitFor(() => !document.querySelector('#relationship-form'), 'closed editor');
             }
+            async function openKeyboardMenu(button) {
+                button.focus();
+                if (document.activeElement !== button || button.getAttribute('aria-keyshortcuts') !== 'Shift+F10') {
+                    throw new Error('The relationship card does not expose a keyboard shortcut.');
+                }
+                button.dispatchEvent(new KeyboardEvent('keydown', {
+                    key: 'F10', shiftKey: true, bubbles: true, cancelable: true,
+                }));
+                return await waitFor(() => {
+                    const actions = document.querySelectorAll('[role="menuitem"]');
+                    return actions.length === 2 && actions;
+                }, 'keyboard relationship menu');
+            }
+            (await openKeyboardMenu(card))[0].click();
+            const editInput = await waitFor(() => document.querySelector('#relationship-form input'), 'keyboard edit');
+            await waitFor(() => document.activeElement === editInput &&
+                getComputedStyle(editInput).outlineStyle !== 'none', 'visible editor focus');
+            setName(editInput, 'Updated Smoke Contact');
+            await save();
+            const edited = await waitFor(() => findCard('Updated Smoke Contact'), 'edited acquaintance');
+            await waitFor(() => document.activeElement === edited, 'focus returns to edited card');
+
+            const temporary = await addContact('Temporary Contact');
+            (await openKeyboardMenu(temporary))[1].click();
+            const confirmation = await waitFor(() => document.querySelector('[role="alertdialog"]'), 'delete confirmation');
+            const cancel = confirmation.querySelector('footer button:first-child');
+            await waitFor(() => document.activeElement === cancel, 'safe delete focus');
+            cancel.click();
+            await waitFor(() => document.activeElement === temporary &&
+                !document.querySelector('[role="alertdialog"]'), 'cancel restores card focus');
+            (await openKeyboardMenu(temporary))[1].click();
+            const removal = await waitFor(() => document.querySelector('[role="alertdialog"]'), 'delete confirmation after cancel');
+            removal.querySelector('footer button:last-child').click();
+            await waitFor(() => !findCard('Temporary Contact'), 'confirmed delete removes the card');
             document.querySelectorAll('.layer-option')[0].click();
             await waitFor(() => !document.querySelector('button.relationship-card') &&
                 document.querySelector('.relationship-card-me'), 'separate family layer');
@@ -92,7 +137,7 @@ enum GraphSmokeTest {
                 document.documentElement.classList.contains('dark'), 'restored preferences');
             document.querySelectorAll('.layer-option')[1].click();
             await waitFor(() => Array.from(document.querySelectorAll('.relationship-name'))
-                .some(name => name.textContent === 'Smoke Contact'), 'restored acquaintance');
+                .some(name => name.textContent === 'Updated Smoke Contact'), 'restored acquaintance');
             document.querySelector('.app-header-actions button').click();
             const card = await waitFor(() => document.querySelector('#backup-heading')?.closest('.settings-card'), 'backup settings');
             const load = card.querySelectorAll('.settings-row button')[1];
@@ -101,7 +146,7 @@ enum GraphSmokeTest {
             load.click();
             await waitFor(menu, 'backup confirmation');
             actions()[0].click();
-            await waitFor(() => !menu() && document.querySelector('.relationship-name')?.textContent === 'Smoke Contact',
+            await waitFor(() => !menu() && document.querySelector('.relationship-name')?.textContent === 'Updated Smoke Contact',
                 'canceled import keeps the graph');
             load.click();
             await waitFor(menu, 'backup confirmation after canceling');
@@ -114,6 +159,26 @@ enum GraphSmokeTest {
                 const status = card.querySelector('.settings-import p[role="status"]')?.textContent;
                 return status && status !== restored;
             }, 'finished export');
+            """)
+    }
+
+    static func verifyCompactLayout(in view: WKWebView) async throws {
+        view.window?.setContentSize(NSSize(width: 400, height: 420))
+        view.pageZoom = 1.25
+        try await check(in: view, """
+            await waitFor(() => innerWidth <= 325 && innerHeight <= 345, 'compact window at 125 percent');
+            const page = document.documentElement;
+            if (page.scrollWidth > page.clientWidth + 1) throw new Error('The compact graph overflows horizontally.');
+            const close = document.querySelector('[role="dialog"] footer button');
+            if (close) close.click();
+            document.querySelector('.app-header-actions button').click();
+            const dialog = await waitFor(() => document.querySelector('[role="dialog"]'), 'compact settings dialog');
+            const body = dialog.querySelector('.dialog-body');
+            const done = dialog.querySelector('footer button');
+            const bounds = done.getBoundingClientRect();
+            if (body.scrollHeight <= body.clientHeight || bounds.bottom > innerHeight || bounds.right > innerWidth) {
+                throw new Error('The settings body must scroll while Done stays visible.');
+            }
             """)
     }
 

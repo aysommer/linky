@@ -38,6 +38,19 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
             render={<button ref={trigger} type="button" />}
             className="relationship-card nopan"
             data-category={person.category}
+            aria-keyshortcuts="Shift+F10"
+            onKeyDown={(event) => {
+              if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+              event.preventDefault();
+              const button = event.currentTarget;
+              const bounds = button.getBoundingClientRect();
+              button.dispatchEvent(new MouseEvent('contextmenu', {
+                bubbles: true,
+                cancelable: true,
+                clientX: bounds.left + bounds.width / 2,
+                clientY: bounds.bottom,
+              }));
+            }}
             onClick={(event) => {
               if (!event.currentTarget.hasAttribute('data-popup-open')) open('edit');
             }}

@@ -90,10 +90,11 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
             do {
                 if smokeReopen {
                     try await GraphSmokeTest.verifyReopened(in: webView)
-                    print("Verified the saved graph, language, and theme after relaunch.")
+                    try await GraphSmokeTest.verifyCompactLayout(in: webView)
+                    print("Verified saved data, backup replacement, and compact settings after relaunch.")
                 } else {
                     try await GraphSmokeTest.run(in: webView)
-                    print("Verified the offline graph, controls, context menu, and appearance.")
+                    print("Verified the offline graph, keyboard menu, focus, editing, and deletion.")
                 }
                 exit(EXIT_SUCCESS)
             } catch {
@@ -127,6 +128,15 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         editItem.submenu = edit
         menu.addItem(editItem)
 
+        let viewItem = NSMenuItem(title: "View", action: nil, keyEquivalent: "")
+        let view = NSMenu(title: "View")
+        let zoomInItem = view.addItem(withTitle: "Zoom In", action: #selector(zoomIn), keyEquivalent: "+")
+        let zoomOutItem = view.addItem(withTitle: "Zoom Out", action: #selector(zoomOut), keyEquivalent: "-")
+        let resetItem = view.addItem(withTitle: "Actual Size", action: #selector(resetZoom), keyEquivalent: "0")
+        for item in [zoomInItem, zoomOutItem, resetItem] { item.target = self }
+        viewItem.submenu = view
+        menu.addItem(viewItem)
+
         let windowItem = NSMenuItem(title: "Window", action: nil, keyEquivalent: "")
         let windows = NSMenu(title: "Window")
         windows.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
@@ -135,6 +145,20 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         menu.addItem(windowItem)
         NSApp.windowsMenu = windows
         NSApp.mainMenu = menu
+    }
+
+    @objc private func zoomIn() {
+        guard let view = window?.contentView as? WKWebView else { return }
+        view.pageZoom = min(view.pageZoom * 1.2, 2)
+    }
+
+    @objc private func zoomOut() {
+        guard let view = window?.contentView as? WKWebView else { return }
+        view.pageZoom = max(view.pageZoom / 1.2, 0.75)
+    }
+
+    @objc private func resetZoom() {
+        (window?.contentView as? WKWebView)?.pageZoom = 1
     }
 
     private func reportFailure(_ message: String) {
