@@ -21,6 +21,10 @@ apps/macos/build.sh release universal
 open apps/macos/dist/release/universal/Linky.app
 ```
 
+The script prints each build step. Swift may take a few minutes per
+architecture without printing updates, especially for a Release build.
+Use the default Debug build above to compile for just your Mac.
+
 The script uses an ad hoc signature for local development.
 
 ## Use the graph
