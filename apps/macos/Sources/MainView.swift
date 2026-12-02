@@ -64,6 +64,11 @@ struct MainView: View {
                 .frame(maxWidth: 1600)
                 .frame(maxWidth: .infinity)
             }
+            .sheet(item: $panel, onDismiss: { error = nil }) { item in
+                panelView(item, size: proxy.size)
+                    .foregroundStyle(colors.ink)
+                    .environment(\.colorScheme, colors.dark ? .dark : .light)
+            }
         }
         .background(colors.page)
         .foregroundStyle(colors.ink)
@@ -75,11 +80,6 @@ struct MainView: View {
                     translations[locale] = catalog
                 }
             }
-        }
-        .sheet(item: $panel) { item in
-            panelView(item)
-                .foregroundStyle(colors.ink)
-                .environment(\.colorScheme, colors.dark ? .dark : .light)
         }
     }
 
@@ -129,7 +129,8 @@ struct MainView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    @ViewBuilder private func panelView(_ item: Panel) -> some View {
+    @ViewBuilder private func panelView(_ item: Panel, size: CGSize) -> some View {
+        let compactWidth = max(280, size.width - 32)
         switch item {
         case .settings:
             SettingsView(data: data, colors: colors, label: text, close: { panel = nil },
@@ -138,6 +139,7 @@ struct MainView: View {
             }, restore: { people in
                 try data.save(people: people, language: data.language, theme: data.theme, restoring: true)
             })
+            .frame(width: min(672, compactWidth), height: min(610, size.height - 32))
         case let .editor(person, adding):
             EditorView(person: person, people: data.people, adding: adding, colors: colors, label: text,
                        cancel: { panel = nil }, save: { changed in
@@ -151,9 +153,10 @@ struct MainView: View {
                 family = changed.category == .relative
                 panel = nil
             }, delete: {
+                try saveGraph(data.people.filter { $0.id != person.id })
                 panel = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { panel = .delete(person) }
             })
+            .frame(width: min(448, compactWidth))
         case let .delete(person):
             ModalPanel(title: text("deleteRelationship"), colors: colors) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -173,7 +176,7 @@ struct MainView: View {
                 }
                 .buttonStyle(LinkyButton(colors: colors, danger: true))
             }
-            .frame(width: 448)
+            .frame(width: min(448, compactWidth))
         }
     }
 

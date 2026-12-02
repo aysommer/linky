@@ -66,3 +66,44 @@ struct LinkyCard<Content: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.border).allowsHitTesting(false))
     }
 }
+
+
+struct LinkySelect<Value: Hashable>: View {
+    let title: String
+    let placeholder: String
+    let choices: [(value: Value, label: String)]
+    @Binding var selection: Value
+    let colors: LinkyColors
+
+    var body: some View {
+        Menu {
+            ForEach(choices.indices, id: \.self) { index in
+                let choice = choices[index]
+                Button { selection = choice.value } label: {
+                    if selection == choice.value {
+                        Label(choice.label, systemImage: "checkmark")
+                    } else {
+                        Text(choice.label)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(choices.first { $0.value == selection }?.label ?? placeholder)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(colors.muted)
+            }
+            .font(geist(14))
+            .foregroundStyle(colors.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 40)
+            .background(colors.surface, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.border))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .accessibilityLabel(title)
+    }
+}

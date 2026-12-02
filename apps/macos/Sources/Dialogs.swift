@@ -10,7 +10,7 @@ struct ModalPanel<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(geist(18, .semibold))
+            Text(title).font(geist(18, .semibold)).tracking(-0.63)
                 .accessibilityAddTraits(.isHeader)
                 .padding(20)
             content
@@ -34,7 +34,8 @@ struct EditorView: View {
     let label: (String) -> String
     let cancel: () -> Void
     let save: (Person) throws -> Void
-    let delete: () -> Void
+    let delete: () throws -> Void
+    @State private var confirmingDelete = false
     @State private var year = ""
     @State private var issue: String?
     @FocusState private var nameFocused: Bool
@@ -55,36 +56,36 @@ struct EditorView: View {
             VStack(alignment: .leading, spacing: 14) {
                 field("displayName") {
                     TextField(label("displayName"), text: $person.displayName)
-                        .textFieldStyle(.plain).padding(9)
+                        .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 40)
                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.border))
                         .focused($nameFocused)
                 }
                 if !adding {
                     field("category") {
-                        Picker(label("category"), selection: $person.category) {
-                            ForEach(Category.allCases, id: \.self) { Text(label($0.rawValue)).tag($0) }
-                        }.labelsHidden()
+                        LinkySelect(title: label("category"), placeholder: "",
+                            choices: Category.allCases.map { ($0, label($0.rawValue)) },
+                            selection: $person.category, colors: colors)
                     }
                 }
                 if person.category == .relative {
                     field("relationshipType") {
-                        Picker(label("relationshipType"), selection: $person.kinshipType) {
-                            Text(person.kinshipLabel ?? label("chooseRelationshipType")).tag(nil as String?)
-                            ForEach(availableTypes, id: \.self) { Text(label($0)).tag(Optional($0)) }
-                        }.labelsHidden()
+                        let placeholder = person.kinshipLabel ?? label("chooseRelationshipType")
+                        LinkySelect(title: label("relationshipType"), placeholder: placeholder,
+                            choices: [(nil, placeholder)] + availableTypes.map { (Optional($0), label($0)) },
+                            selection: $person.kinshipType, colors: colors)
                     }
                     if !possibleBranches.isEmpty {
                         field("familyBranch") {
-                            Picker(label("familyBranch"), selection: $person.lineageViaId) {
-                                Text(label("unassigned")).tag(nil as String?)
-                                ForEach(possibleBranches) { Text($0.displayName).tag(Optional($0.id)) }
-                            }.labelsHidden()
+                            LinkySelect(title: label("familyBranch"), placeholder: label("unassigned"),
+                                choices: [(nil, label("unassigned"))]
+                                    + possibleBranches.map { (Optional($0.id), $0.displayName) },
+                                selection: $person.lineageViaId, colors: colors)
                         }
                     }
                 } else {
                     field("meetingYear") {
                         TextField(label("meetingYear"), text: $year)
-                            .textFieldStyle(.plain).padding(9)
+                            .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 40)
                             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.border))
                     }
                 }
@@ -93,7 +94,8 @@ struct EditorView: View {
             .padding(.horizontal, 20).padding(.bottom, 20)
         } footer: {
             if !adding {
-                Button(label("delete"), action: delete).buttonStyle(LinkyButton(colors: colors, danger: true))
+                Button(label("delete")) { confirmingDelete = true }
+                    .buttonStyle(LinkyButton(colors: colors, danger: true))
                 Spacer()
             }
             Button(label("cancel"), action: cancel)
@@ -104,7 +106,15 @@ struct EditorView: View {
                     && person.kinshipType == nil && person.kinshipLabel == nil))
         }
         .font(geist(14))
-        .frame(width: 448)
+        .alert(label("deleteRelationship"), isPresented: $confirmingDelete) {
+            Button(label("cancel"), role: .cancel) {}
+            Button(label("delete"), role: .destructive) {
+                do { try delete() }
+                catch { issue = "backupErrorWrite" }
+            }
+        } message: {
+            Text(label("deleteDescription").replacingOccurrences(of: "{name}", with: person.displayName))
+        }
         .onAppear {
             year = person.meetingYear.map { String($0) } ?? ""
             nameFocused = true
@@ -169,21 +179,19 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             heading("appearance")
                             row("theme", description: label("themeDescription")) {
-                                Picker(label("theme"), selection: Binding(
-                                    get: { data.theme }, set: { update(data.language, $0) }
-                                )) {
-                                    Text(label("themeSystem")).tag("system")
-                                    Text(label("themeLight")).tag("light")
-                                    Text(label("themeDark")).tag("dark")
-                                }.labelsHidden()
+                                LinkySelect(title: label("theme"), placeholder: label("themeSystem"),
+                                    choices: [("system", label("themeSystem")), ("light", label("themeLight")),
+                                              ("dark", label("themeDark"))],
+                                    selection: Binding(get: { data.theme }, set: { update(data.language, $0) }),
+                                    colors: colors)
+                                    .frame(width: 140)
                             }
                             row("language") {
-                                Picker(label("language"), selection: Binding(
-                                    get: { data.language }, set: { update($0, data.theme) }
-                                )) {
-                                    Text(label("english")).tag("en")
-                                    Text(label("russian")).tag("ru")
-                                }.labelsHidden()
+                                LinkySelect(title: label("language"), placeholder: label("english"),
+                                    choices: [("en", label("english")), ("ru", label("russian"))],
+                                    selection: Binding(get: { data.language }, set: { update($0, data.theme) }),
+                                    colors: colors)
+                                    .frame(width: 140)
                             }
                         }
                     }
@@ -237,7 +245,6 @@ struct SettingsView: View {
                 .buttonStyle(LinkyButton(colors: colors, primary: true)).keyboardShortcut(.cancelAction)
         }
         .font(geist(14))
-        .frame(width: 672, height: 610)
         .fileImporter(isPresented: $choosingBackup, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()

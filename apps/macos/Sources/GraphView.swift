@@ -70,6 +70,12 @@ struct GraphView: View {
                 zoom = min(3 / fit(proxy.size), max(0.05 / fit(proxy.size), zoom * value.magnification))
             })
         }
+        .background {
+            TrackpadPan { x, y in
+                pan.width += x
+                pan.height += y
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(colors.border).allowsHitTesting(false))
         .accessibilityLabel(label("relationshipGraph"))

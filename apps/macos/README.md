@@ -26,7 +26,7 @@ The script uses an ad hoc signature for local development.
 ## Use the graph
 
 Choose a layer in the toolbar. Click a relationship card to edit it, or use
-secondary click for Edit and Delete. Drag the graph to pan. Pinch or use the
+secondary click for Edit and Delete. Drag or scroll to pan. Pinch or use the
 controls in the lower-left corner to zoom or fit the graph.
 
 In Settings, choose a theme and language or open the JSON backup tools. Linky
