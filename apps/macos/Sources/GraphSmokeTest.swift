@@ -12,6 +12,33 @@ enum GraphSmokeTest {
                 throw new Error('The graph loaded a resource outside the app bundle.');
             }
             """)
+        try await check(in: view, """
+            const pane = await waitFor(() => document.querySelector('.react-flow__pane'), 'graph pane');
+            const matrix = () => new DOMMatrix(getComputedStyle(document.querySelector('.react-flow__viewport')).transform);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const beforeZoom = matrix().a;
+            document.querySelector('.react-flow__controls-zoomin').click();
+            await waitFor(() => matrix().a > beforeZoom, 'zoom button');
+
+            const bounds = pane.getBoundingClientRect();
+            const wheel = (options) => pane.dispatchEvent(new WheelEvent('wheel', {
+                bubbles: true, cancelable: true, clientX: bounds.x + bounds.width / 2,
+                clientY: bounds.y + bounds.height / 2, ...options,
+            }));
+            const beforePan = matrix();
+            wheel({ deltaX: 45, deltaY: 28 });
+            await waitFor(() => matrix().a === beforePan.a && matrix().e !== beforePan.e, 'trackpad scroll pans');
+            const beforePinch = matrix().a;
+            pane.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }));
+            pane.dispatchEvent(Object.assign(new Event('gesturechange', { bubbles: true, cancelable: true }), { scale: 1.15 }));
+            await waitFor(() => matrix().a > beforePinch, 'pinch zoom');
+            document.querySelector('.react-flow__controls-fitview').click();
+            await waitFor(() => {
+                const me = document.querySelector('.relationship-card-me').getBoundingClientRect();
+                return Math.abs(me.x + me.width / 2 - (bounds.x + bounds.width / 2)) < 2 &&
+                    Math.abs(me.y + me.height / 2 - (bounds.y + bounds.height / 2)) < 2;
+            }, 'fit view centers Me');
+            """)
         NSApp.appearance = NSAppearance(named: .darkAqua)
         try await check(in: view, """
             await waitFor(() => document.documentElement.classList.contains('dark'), 'live dark appearance');
@@ -45,32 +72,6 @@ enum GraphSmokeTest {
             document.querySelectorAll('.layer-option')[0].click();
             await waitFor(() => !document.querySelector('button.relationship-card') &&
                 document.querySelector('.relationship-card-me'), 'separate family layer');
-            """)
-        try await check(in: view, """
-            const pane = await waitFor(() => document.querySelector('.react-flow__pane'), 'graph pane');
-            const matrix = () => new DOMMatrix(getComputedStyle(document.querySelector('.react-flow__viewport')).transform);
-            const beforeZoom = matrix().a;
-            document.querySelector('.react-flow__controls-zoomin').click();
-            await waitFor(() => matrix().a > beforeZoom, 'zoom button');
-
-            const bounds = pane.getBoundingClientRect();
-            const wheel = (options) => pane.dispatchEvent(new WheelEvent('wheel', {
-                bubbles: true, cancelable: true, clientX: bounds.x + bounds.width / 2,
-                clientY: bounds.y + bounds.height / 2, ...options,
-            }));
-            const beforePan = matrix();
-            wheel({ deltaX: 45, deltaY: 28 });
-            await waitFor(() => matrix().a === beforePan.a && matrix().e !== beforePan.e, 'trackpad scroll pans');
-            const beforePinch = matrix().a;
-            pane.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }));
-            pane.dispatchEvent(Object.assign(new Event('gesturechange', { bubbles: true, cancelable: true }), { scale: 1.15 }));
-            await waitFor(() => matrix().a > beforePinch, 'pinch zoom');
-            document.querySelector('.react-flow__controls-fitview').click();
-            await waitFor(() => {
-                const me = document.querySelector('.relationship-card-me').getBoundingClientRect();
-                return Math.abs(me.x + me.width / 2 - (bounds.x + bounds.width / 2)) < 2 &&
-                    Math.abs(me.y + me.height / 2 - (bounds.y + bounds.height / 2)) < 2;
-            }, 'fit view centers Me');
             """)
         try await check(in: view, """
             document.querySelector('.app-header-actions button').click();
@@ -107,8 +108,12 @@ enum GraphSmokeTest {
             actions()[1].click();
             await waitFor(() => !menu() && document.querySelector('.relationship-name')?.textContent === 'Riley',
                 'confirmed import replaces the graph');
+            const restored = card.querySelector('.settings-import p[role="status"]')?.textContent;
             card.querySelector('.settings-row button').click();
-            await waitFor(() => !card.querySelector('.settings-row button').disabled, 'finished export');
+            await waitFor(() => {
+                const status = card.querySelector('.settings-import p[role="status"]')?.textContent;
+                return status && status !== restored;
+            }, 'finished export');
             """)
     }
 
