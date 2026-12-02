@@ -1,7 +1,7 @@
 # Linky for macOS
 
 Linky uses SwiftUI controls in an AppKit window. The graph is drawn with
-SwiftUI Canvas. Its light and dark colors, Geist font, card dimensions, and
+Core Graphics. Its light and dark colors, Geist font, card dimensions, and
 graph routing follow the web app.
 
 ## Build

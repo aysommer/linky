@@ -21,24 +21,10 @@ struct GraphView: View {
             let origin = CGPoint(x: proxy.size.width / 2 - graph.bounds.midX * scale + pan.width + drag.width,
                                  y: proxy.size.height / 2 - graph.bounds.midY * scale + pan.height + drag.height)
             ZStack(alignment: .bottomLeading) {
-                Canvas { context, size in
-                    let step = max(6, 24 * scale)
-                    var dots = Path()
-                    for y in stride(from: origin.y.truncatingRemainder(dividingBy: step), to: size.height, by: step) {
-                        for x in stride(from: origin.x.truncatingRemainder(dividingBy: step), to: size.width, by: step) {
-                            dots.addEllipse(in: CGRect(x: x, y: y, width: 1.2 * scale, height: 1.2 * scale))
-                        }
-                    }
-                    context.fill(dots, with: .color(colors.dots))
-                    for route in graph.routes {
-                        var path = Path()
-                        path.addLines(route.points.map { CGPoint(x: origin.x + $0.x * scale, y: origin.y + $0.y * scale) })
-                        context.stroke(path, with: .color(colors.edge),
-                            style: StrokeStyle(lineWidth: scale, dash: route.dashed ? [5 * scale, 4 * scale] : []))
-                    }
-                }
-                .background(colors.surface)
-                .accessibilityHidden(true)
+                GraphDrawing(routes: graph.routes, colors: colors, origin: origin, scale: scale)
+                    .background(colors.surface)
+                    .accessibilityHidden(true)
+                    .overlay(Color.clear.contentShape(Rectangle()))
                 .gesture(DragGesture().updating($drag) { value, state, _ in state = value.translation }
                     .onEnded { value in
                         pan.width += value.translation.width
