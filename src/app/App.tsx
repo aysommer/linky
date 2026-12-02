@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
-import { Background, Controls, ReactFlow } from '@xyflow/react';
-import type { NodeOrigin, ReactFlowInstance } from '@xyflow/react';
+import { Background, BaseEdge, Controls, ReactFlow } from '@xyflow/react';
+import type { EdgeProps, NodeOrigin, ReactFlowInstance } from '@xyflow/react';
 
 import { Button } from '../controls/button';
 import { useRelationshipStore } from '../data/relationship-store';
@@ -18,7 +18,7 @@ import { createTranslator, readLanguage, saveLanguage } from '../i18n/language';
 import type { Language } from '../i18n/language';
 import { applySystemTheme, readThemePreference, saveThemePreference } from '../theme/system-theme';
 import type { Editor, RelationshipAction } from '../types/editor';
-import type { RelationshipNode } from '../types/graph';
+import type { GraphNode, RelationshipEdge } from '../types/graph';
 import type { ThemePreference } from '../types/theme';
 import type { Person, RelationshipCategory, RelationshipDetails, RelationshipLayer } from '../types/relationships';
 
@@ -26,7 +26,14 @@ import './app.css';
 import '../features/graph/relationship-graph.css';
 
 const NODE_ORIGIN: NodeOrigin = [0.5, 0.5];
-const NODE_TYPES = { relationship: RelationshipCard };
+function RoutedEdge({ data, style }: EdgeProps<RelationshipEdge>) {
+  if (!data) return null;
+  const path = data.points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+  return <BaseEdge path={path} style={style} interactionWidth={0} />;
+}
+
+const NODE_TYPES = { relationship: RelationshipCard, routeBounds: () => null };
+const EDGE_TYPES = { routed: RoutedEdge };
 const FIT_OPTIONS = { maxZoom: 1 };
 const MAC_DESKTOP = import.meta.env.MODE === 'macos';
 
@@ -64,7 +71,7 @@ export function App() {
   const categories = layer === 'family' ? FAMILY_CATEGORIES : SOCIAL_CATEGORIES;
   const { nodes, edges } = useMemo(() => layer === 'family' ? createFamilyGraph(visiblePeople) : createRelationshipGraph(visiblePeople), [layer, visiblePeople]);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const graph = useRef<ReactFlowInstance<RelationshipNode> | null>(null);
+  const graph = useRef<ReactFlowInstance<GraphNode, RelationshipEdge> | null>(null);
   const graphViewport = useRef<HTMLDivElement>(null);
   const editorTrigger = useRef<HTMLElement | null>(null);
   const firstAction = useRef<HTMLButtonElement>(null);
@@ -222,6 +229,7 @@ export function App() {
                   key={layer}
                   ariaLabelConfig={graphLabels}
                   colorMode={resolvedTheme}
+                  edgeTypes={EDGE_TYPES}
                   edges={edges}
                   edgesFocusable={false}
                   elementsSelectable={false}

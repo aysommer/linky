@@ -13,7 +13,6 @@ namespace Linky.App;
 
 public sealed partial class MainWindow : Window
 {
-    private const double CardWidth = 160;
     private const double GraphDotGap = 24;
     private Point graphOrigin;
     private Size dotViewport;
@@ -207,10 +206,17 @@ public sealed partial class MainWindow : Window
 
         var graph = RelationshipGraphLayout.Create(book.People,
             Layers.SelectedIndex == 1 ? RelationshipLayer.Social : RelationshipLayer.Family);
-        var left = graph.Nodes.Min(node => node.Center.X - SizeOf(node).Width / 2);
-        var right = graph.Nodes.Max(node => node.Center.X + SizeOf(node).Width / 2);
-        var top = graph.Nodes.Min(node => node.Center.Y - SizeOf(node).Height / 2);
-        var bottom = graph.Nodes.Max(node => node.Center.Y + SizeOf(node).Height / 2);
+        var left = graph.Nodes.Min(node => node.Center.X - node.Width / 2);
+        var right = graph.Nodes.Max(node => node.Center.X + node.Width / 2);
+        var top = graph.Nodes.Min(node => node.Center.Y - node.Height / 2);
+        var bottom = graph.Nodes.Max(node => node.Center.Y + node.Height / 2);
+        foreach (var point in graph.Edges.SelectMany(edge => edge.Points))
+        {
+            left = Math.Min(left, point.X);
+            right = Math.Max(right, point.X);
+            top = Math.Min(top, point.Y);
+            bottom = Math.Max(bottom, point.Y);
+        }
         var viewportWidth = GraphScroll.ActualWidth;
         var viewportHeight = GraphScroll.ActualHeight;
 
@@ -237,46 +243,13 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    private static Size SizeOf(GraphNode node) => node.Person switch
-    {
-        null => new Size(72, 43),
-        { Category: RelationshipCategory.Relative, KinshipType: not null } => new Size(CardWidth, 84),
-        { Category: RelationshipCategory.Relative, KinshipLabel: not null } => new Size(CardWidth, 84),
-        { MeetingYear: not null } => new Size(CardWidth, 84),
-        _ => new Size(CardWidth, 64),
-    };
-
     private void AddEdge(GraphEdge edge)
     {
-        var source = new Point(graphOrigin.X + edge.Source.Center.X, graphOrigin.Y + edge.Source.Center.Y);
-        var target = new Point(graphOrigin.X + edge.Target.Center.X, graphOrigin.Y + edge.Target.Center.Y);
-        var figure = new PathFigure { StartPoint = source };
-        if (edge.Style != GraphEdgeStyle.Straight)
-        {
-            source.Y += SizeOf(edge.Source).Height / 2;
-            target.Y -= SizeOf(edge.Target).Height / 2;
-            figure.StartPoint = source;
-            var middle = (source.Y + target.Y) / 2;
-            var bend = Math.Min(5, Math.Min(Math.Abs(target.X - source.X) / 2, Math.Abs(target.Y - source.Y) / 2));
-            if (bend > 0)
-            {
-                var horizontal = Math.Sign(target.X - source.X) * bend;
-                var vertical = Math.Sign(target.Y - source.Y) * bend;
-                figure.Segments.Add(new LineSegment { Point = new Point(source.X, middle - vertical) });
-                figure.Segments.Add(new QuadraticBezierSegment
-                {
-                    Point1 = new Point(source.X, middle),
-                    Point2 = new Point(source.X + horizontal, middle),
-                });
-                figure.Segments.Add(new LineSegment { Point = new Point(target.X - horizontal, middle) });
-                figure.Segments.Add(new QuadraticBezierSegment
-                {
-                    Point1 = new Point(target.X, middle),
-                    Point2 = new Point(target.X, middle + vertical),
-                });
-            }
-        }
-        figure.Segments.Add(new LineSegment { Point = target });
+        Point ToCanvas(GraphPoint point) => new(graphOrigin.X + point.X, graphOrigin.Y + point.Y);
+
+        var figure = new PathFigure { StartPoint = ToCanvas(edge.Points[0]) };
+        foreach (var point in edge.Points.Skip(1))
+            figure.Segments.Add(new LineSegment { Point = ToCanvas(point) });
         var path = new Microsoft.UI.Xaml.Shapes.Path
         {
             Data = new PathGeometry { Figures = { figure } },
@@ -291,7 +264,6 @@ public sealed partial class MainWindow : Window
 
     private void AddCard(GraphNode node)
     {
-        var size = SizeOf(node);
         var name = node.Person?.DisplayName ?? text["Me"];
         var nameLabel = CardLabel(name);
         nameLabel.FontSize = 16;
@@ -352,10 +324,10 @@ public sealed partial class MainWindow : Window
             AutomationProperties.SetName(card, name);
         }
 
-        card.Width = size.Width;
-        card.Height = size.Height;
-        Canvas.SetLeft(card, graphOrigin.X + node.Center.X - size.Width / 2);
-        Canvas.SetTop(card, graphOrigin.Y + node.Center.Y - size.Height / 2);
+        card.Width = node.Width;
+        card.Height = node.Height;
+        Canvas.SetLeft(card, graphOrigin.X + node.Center.X - node.Width / 2);
+        Canvas.SetTop(card, graphOrigin.Y + node.Center.Y - node.Height / 2);
         GraphCanvas.Children.Add(card);
     }
 

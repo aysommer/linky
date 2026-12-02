@@ -49,8 +49,8 @@ public sealed class RelationshipGraphLayoutTests
         Assert.Equal(mother.Center.X, grandmother.Center.X);
         Assert.Equal(father.Center.X, grandfather.Center.X);
         Assert.NotEqual(grandmother.Center.X, grandfather.Center.X);
-        Assert.Contains(new GraphEdge(grandmother, mother, GraphEdgeStyle.Branch), graph.Edges);
-        Assert.Contains(new GraphEdge(daughter, grandson, GraphEdgeStyle.Branch), graph.Edges);
+        Assert.Contains(graph.Edges, edge => edge.Source == grandmother && edge.Target == mother && edge.Style == GraphEdgeStyle.Branch);
+        Assert.Contains(graph.Edges, edge => edge.Source == daughter && edge.Target == grandson && edge.Style == GraphEdgeStyle.Branch);
     }
 
     [Fact]
@@ -65,8 +65,8 @@ public sealed class RelationshipGraphLayoutTests
         var graph = RelationshipGraphLayout.Create(people, RelationshipLayer.Family);
         var me = Assert.Single(graph.Nodes, node => node.Person is null);
 
-        Assert.Contains(new GraphEdge(Node(graph, "grandmother"), me, GraphEdgeStyle.UnassignedBranch), graph.Edges);
-        Assert.Contains(new GraphEdge(me, Node(graph, "grandson"), GraphEdgeStyle.UnassignedBranch), graph.Edges);
+        Assert.Contains(graph.Edges, edge => edge.Source == Node(graph, "grandmother") && edge.Target == me && edge.Style == GraphEdgeStyle.UnassignedBranch);
+        Assert.Contains(graph.Edges, edge => edge.Source == me && edge.Target == Node(graph, "grandson") && edge.Style == GraphEdgeStyle.UnassignedBranch);
     }
 
     [Fact]
@@ -84,8 +84,37 @@ public sealed class RelationshipGraphLayoutTests
         Assert.Equal(3, graph.Nodes.Count);
         Assert.Equal(2, graph.Edges.Count);
         Assert.Equal(2011, Node(graph, "friend").Person!.MeetingYear);
-        Assert.Contains(new GraphEdge(me, Node(graph, "friend"), GraphEdgeStyle.Straight), graph.Edges);
-        Assert.Contains(new GraphEdge(me, Node(graph, "contact"), GraphEdgeStyle.Straight), graph.Edges);
+        Assert.Contains(graph.Edges, edge => edge.Source == me && edge.Target == Node(graph, "friend") && edge.Style == GraphEdgeStyle.Straight);
+        Assert.Contains(graph.Edges, edge => edge.Source == me && edge.Target == Node(graph, "contact") && edge.Style == GraphEdgeStyle.Straight);
+    }
+
+    [Fact]
+    public void FamilyRoutesReserveSeparateLanesAndClearThePreviousGeneration()
+    {
+        Relationship[] people =
+        [
+            Relative("sister-1", KinshipType.Sister),
+            Relative("brother-1", KinshipType.Brother),
+            Relative("sister-2", KinshipType.Sister),
+            Relative("mother", KinshipType.Mother),
+            Relative("grandmother", KinshipType.Grandmother),
+            Relative("grandfather", KinshipType.Grandfather, "mother"),
+        ];
+        var graph = RelationshipGraphLayout.Create(people, RelationshipLayer.Family);
+        var near = Assert.Single(graph.Edges, edge => edge.Target.Person?.Id == "sister-1");
+        var far = Assert.Single(graph.Edges, edge => edge.Target.Person?.Id == "sister-2");
+        var skipped = Assert.Single(graph.Edges, edge => edge.Source.Person?.Id == "grandmother");
+        var mother = Node(graph, "mother");
+
+        Assert.Equal(near.Points[0], far.Points[0]);
+        Assert.Equal(near.Points[1].Y, near.Points[2].Y);
+        Assert.Equal(far.Points[1].Y, far.Points[2].Y);
+        Assert.True(far.Points[2].Y < near.Points[2].Y);
+        Assert.Equal(far.Target.Center.Y - far.Target.Height / 2, far.Points[^1].Y);
+        Assert.True(far.Points[2].Y > mother.Center.Y + mother.Height / 2);
+        Assert.True(skipped.Points[0].X > mother.Center.X + mother.Width / 2);
+        Assert.Equal(skipped.Points[0].X, skipped.Points[1].X);
+        Assert.Equal(GraphEdgeStyle.UnassignedBranch, skipped.Style);
     }
 
     private static GraphNode Node(RelationshipGraph graph, string id) =>
