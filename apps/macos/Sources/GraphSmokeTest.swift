@@ -62,7 +62,8 @@ enum GraphSmokeTest {
                 const input = await waitFor(() => document.querySelector('#relationship-form input'), 'relationship editor');
                 setName(input, name);
                 await save();
-                return await waitFor(() => findCard(name), 'saved acquaintance');
+                return await waitFor(() => !document.querySelector('#relationship-form') &&
+                    findCard(name), 'saved acquaintance and closed editor');
             }
             const card = await addContact('Smoke Contact');
             for (const control of [false, true]) {
@@ -81,10 +82,13 @@ enum GraphSmokeTest {
                 await waitFor(() => !document.querySelector('#relationship-form'), 'closed editor');
             }
             async function openKeyboardMenu(button) {
-                button.focus();
-                if (document.activeElement !== button || button.getAttribute('aria-keyshortcuts') !== 'Shift+F10') {
+                if (button.getAttribute('aria-keyshortcuts') !== 'Shift+F10') {
                     throw new Error('The relationship card does not expose a keyboard shortcut.');
                 }
+                await waitFor(() => {
+                    button.focus();
+                    return document.activeElement === button;
+                }, 'keyboard focus on ' + button.querySelector('.relationship-name')?.textContent);
                 button.dispatchEvent(new KeyboardEvent('keydown', {
                     key: 'F10', shiftKey: true, bubbles: true, cancelable: true,
                 }));
