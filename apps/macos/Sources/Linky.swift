@@ -65,6 +65,7 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         desktopData.window = window
         installMenu()
         window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(webView)
         NSApp.activate()
         webView.load(URLRequest(url: BundleAssets.home))
         desktopData.showRecoveryNotice()

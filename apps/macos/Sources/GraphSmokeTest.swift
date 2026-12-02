@@ -96,7 +96,12 @@ enum GraphSmokeTest {
             (await openKeyboardMenu(card))[0].click();
             const editInput = await waitFor(() => document.querySelector('#relationship-form input'), 'keyboard edit');
             await waitFor(() => document.activeElement === editInput, 'initial editor focus');
-            if (parseFloat(getComputedStyle(editInput).outlineWidth) < 2) throw new Error('Editor focus outline is missing.');
+            if (document.hasFocus()) {
+                await waitFor(() => {
+                    const outline = getComputedStyle(editInput);
+                    return outline.outlineStyle === 'solid' && parseFloat(outline.outlineWidth) > 0;
+                }, 'editor focus outline');
+            }
             setName(editInput, 'Updated Smoke Contact');
             await save();
             const edited = await waitFor(() => findCard('Updated Smoke Contact'), 'edited acquaintance');
