@@ -1,0 +1,46 @@
+name: Verify the macOS ARM bundle
+on:
+  push:
+    branches: [codex/macos-accessibility-arm]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: linky-macos-universal
+          run-id: 46842631619
+          github-token: ${{ github.token }}
+      - run: ditto -x -k Linky.zip .
+      - name: Check architectures and run the bundled graph
+        env:
+          EXPECTED_ARCHITECTURE: arm64
+        run: |
+          test "$(uname -m)" = "$EXPECTED_ARCHITECTURE"
+          binary=Linky.app/Contents/MacOS/Linky
+          test -s Linky.app/Contents/Resources/Linky.icns
+          codesign --verify --strict Linky.app
+          xcrun lipo "$binary" -verify_arch x86_64 arm64
+          export LINKY_SMOKE_DIRECTORY="$(mktemp -d)"
+          trap 'rm -rf "$LINKY_SMOKE_DIRECTORY"' EXIT
+          "$binary" --smoke-test
+          cp shared/contracts/backup/fixtures/v3.json "$LINKY_SMOKE_DIRECTORY/import.json"
+          "$binary" --smoke-reopen
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            import { join } from "node:path";
+            const directory = process.env.LINKY_SMOKE_DIRECTORY;
+            const read = (file) => JSON.parse(readFileSync(join(directory, file), "utf8"));
+            const fixture = read("import.json");
+            assert.deepEqual(read("export.json"), fixture);
+            const saved = read("state.json");
+            assert.deepEqual(JSON.parse(saved["linky-relationships"]).state.people, fixture.people);
+          '
