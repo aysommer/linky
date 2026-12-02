@@ -42,7 +42,7 @@ final class LinkyDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                     appropriateFor: nil, create: true).appendingPathComponent("Linky", isDirectory: true)
             }
-            desktopData = try DesktopData(directory: directory)
+            desktopData = try DesktopData(directory: directory, testBackupDirectory: smokeReopen ? directory : nil)
             try desktopData.attach(to: configuration.userContentController)
         } catch {
             reportFailure("Linky could not read its saved data. " + error.localizedDescription)

@@ -6,13 +6,15 @@ import WebKit
 final class DesktopData: NSObject, WKScriptMessageHandlerWithReply {
     private static let keys: Set<String> = ["linky-language", "linky-relationships", "linky-theme"]
     private let file: URL
+    private let testBackupDirectory: URL?
     private var values: [String: String] = [:]
     private var choosingFile = false
     private(set) var needsRecovery = false
 
     weak var window: NSWindow?
 
-    init(directory: URL) throws {
+    init(directory: URL, testBackupDirectory: URL? = nil) throws {
+        self.testBackupDirectory = testBackupDirectory
         file = directory.appendingPathComponent("state.json")
         let data: Data
         do {
@@ -112,6 +114,10 @@ final class DesktopData: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     private func chooseBackup(reply: @escaping (Any?, String?) -> Void) {
+        if let testBackupDirectory {
+            readBackup(at: testBackupDirectory.appendingPathComponent("import.json"), reply: reply)
+            return
+        }
         guard let window, !choosingFile else {
             reply(NSNull(), nil)
             return
@@ -127,16 +133,24 @@ final class DesktopData: NSObject, WKScriptMessageHandlerWithReply {
                 reply(NSNull(), nil)
                 return
             }
-            do {
-                let text = try String(contentsOf: url, encoding: .utf8)
-                reply(["name": url.lastPathComponent, "contents": text], nil)
-            } catch {
-                reply(nil, "Linky could not read the backup.")
-            }
+            self.readBackup(at: url, reply: reply)
+        }
+    }
+
+    private func readBackup(at url: URL, reply: (Any?, String?) -> Void) {
+        do {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            reply(["name": url.lastPathComponent, "contents": text], nil)
+        } catch {
+            reply(nil, "Linky could not read the backup.")
         }
     }
 
     private func exportBackup(_ contents: String, reply: @escaping (Any?, String?) -> Void) {
+        if let testBackupDirectory {
+            writeBackup(contents, to: testBackupDirectory.appendingPathComponent("export.json"), reply: reply)
+            return
+        }
         guard let window, !choosingFile else {
             reply(false, nil)
             return
@@ -151,12 +165,16 @@ final class DesktopData: NSObject, WKScriptMessageHandlerWithReply {
                 reply(false, nil)
                 return
             }
-            do {
-                try contents.write(to: url, atomically: true, encoding: .utf8)
-                reply(true, nil)
-            } catch {
-                reply(nil, "Linky could not write the backup.")
-            }
+            self.writeBackup(contents, to: url, reply: reply)
+        }
+    }
+
+    private func writeBackup(_ contents: String, to url: URL, reply: (Any?, String?) -> Void) {
+        do {
+            try contents.write(to: url, atomically: true, encoding: .utf8)
+            reply(true, nil)
+        } catch {
+            reply(nil, "Linky could not write the backup.")
         }
     }
 }

@@ -57,4 +57,16 @@ jobs:
           export LINKY_SMOKE_DIRECTORY="$(mktemp -d)"
           trap 'rm -rf "$LINKY_SMOKE_DIRECTORY"' EXIT
           "$binary" --smoke-test
+          cp shared/contracts/backup/fixtures/v3.json "$LINKY_SMOKE_DIRECTORY/import.json"
           "$binary" --smoke-reopen
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            import { join } from "node:path";
+            const directory = process.env.LINKY_SMOKE_DIRECTORY;
+            const read = (file) => JSON.parse(readFileSync(join(directory, file), "utf8"));
+            const fixture = read("import.json");
+            assert.deepEqual(read("export.json"), fixture);
+            const saved = read("state.json");
+            assert.deepEqual(JSON.parse(saved["linky-relationships"]).state.people, fixture.people);
+          '

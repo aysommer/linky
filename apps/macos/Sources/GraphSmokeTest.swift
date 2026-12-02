@@ -92,6 +92,23 @@ enum GraphSmokeTest {
             document.querySelectorAll('.layer-option')[1].click();
             await waitFor(() => Array.from(document.querySelectorAll('.relationship-name'))
                 .some(name => name.textContent === 'Smoke Contact'), 'restored acquaintance');
+            document.querySelector('.app-header-actions button').click();
+            const card = await waitFor(() => document.querySelector('#backup-heading')?.closest('.settings-card'), 'backup settings');
+            const load = card.querySelectorAll('.settings-row button')[1];
+            const actions = () => card.querySelectorAll('.settings-import-actions button');
+            const menu = () => actions().length === 2;
+            load.click();
+            await waitFor(menu, 'backup confirmation');
+            actions()[0].click();
+            await waitFor(() => !menu() && document.querySelector('.relationship-name')?.textContent === 'Smoke Contact',
+                'canceled import keeps the graph');
+            load.click();
+            await waitFor(menu, 'backup confirmation after canceling');
+            actions()[1].click();
+            await waitFor(() => !menu() && document.querySelector('.relationship-name')?.textContent === 'Riley',
+                'confirmed import replaces the graph');
+            card.querySelector('.settings-row button').click();
+            await waitFor(() => !card.querySelector('.settings-row button').disabled, 'finished export');
             """)
     }
 
