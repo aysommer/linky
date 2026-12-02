@@ -120,13 +120,30 @@ export function App() {
     setEditor({ person, action });
   }, []);
 
-  function getFinalFocus() {
-    return editorTrigger.current?.isConnected ? editorTrigger.current : firstAction.current;
+  function getFinalFocus(): HTMLElement | null {
+    const trigger = editorTrigger.current;
+    const relationshipId = trigger?.dataset.relationshipId;
+    if (relationshipId !== undefined) {
+      return graphViewport.current?.querySelector<HTMLButtonElement>(
+        `[data-relationship-id="${CSS.escape(relationshipId)}"]`,
+      ) ?? firstAction.current;
+    }
+    return trigger?.isConnected ? trigger : firstAction.current;
   }
 
   function closeEditor() {
     setEditor(null);
-    requestAnimationFrame(() => getFinalFocus()?.focus());
+
+    // Wait for the modal to release the graph and for React Flow to commit any updated card.
+    function restoreFocus(remainingFrames: number) {
+      const target = getFinalFocus();
+      if (target && !target.closest('[inert]')) target.focus({ preventScroll: true });
+      if (document.activeElement !== target && remainingFrames > 0) {
+        requestAnimationFrame(() => restoreFocus(remainingFrames - 1));
+      }
+    }
+
+    requestAnimationFrame(() => requestAnimationFrame(() => restoreFocus(12)));
   }
 
   function saveRelationship(details: RelationshipDetails) {

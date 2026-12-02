@@ -46,6 +46,7 @@ export function RelationshipCard({ data: { person } }: NodeProps<RelationshipNod
             render={<button ref={trigger} type="button" />}
             className="relationship-card nopan"
             data-category={person.category}
+            data-relationship-id={person.id}
             aria-keyshortcuts="Shift+F10"
             onKeyDown={(event) => {
               if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
